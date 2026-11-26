@@ -1115,33 +1115,33 @@
   "group": "paper_sweep_4"
  },
  {
-  "id": "paper_sweep_4/012_papers-b1_window_crawl_s9001_claude",
-  "title": "papers/b1_window_crawl, seed 9001",
+  "id": "paper_sweep_4/012_papers-b1_window_crawl_s9005_claude",
+  "title": "papers/b1_window_crawl, seed 9005",
   "scene": "papers/b1_window_crawl",
-  "seed": 9001,
+  "seed": 9005,
   "outcome": "success",
-  "duration_s": 809.769,
-  "bytes": 23513914,
+  "duration_s": 1241.537,
+  "bytes": 28955726,
   "group": "paper_sweep_4"
  },
  {
-  "id": "paper_sweep_4/013_papers-b1_window_crawl_s9002_claude",
-  "title": "papers/b1_window_crawl, seed 9002",
+  "id": "paper_sweep_4/013_papers-b1_window_crawl_s9006_claude",
+  "title": "papers/b1_window_crawl, seed 9006",
   "scene": "papers/b1_window_crawl",
-  "seed": 9002,
+  "seed": 9006,
   "outcome": "success",
-  "duration_s": 1270.316,
-  "bytes": 26491721,
+  "duration_s": 1102.176,
+  "bytes": 25031274,
   "group": "paper_sweep_4"
  },
  {
-  "id": "paper_sweep_4/014_papers-b1_window_crawl_s9003_claude",
-  "title": "papers/b1_window_crawl, seed 9003",
+  "id": "paper_sweep_4/014_papers-b1_window_crawl_s9007_claude",
+  "title": "papers/b1_window_crawl, seed 9007",
   "scene": "papers/b1_window_crawl",
-  "seed": 9003,
+  "seed": 9007,
   "outcome": "success",
-  "duration_s": 1147.513,
-  "bytes": 28788207,
+  "duration_s": 1147.077,
+  "bytes": 25819567,
   "group": "paper_sweep_4"
  },
  {
