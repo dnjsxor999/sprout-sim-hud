@@ -8,9 +8,12 @@
 // reducing them from scratch (the reducer is pure, so a seek and a straight play end in the same state). The player adds
 // one kind of row the recording does not hold: a `hold` at the start of each span in which the playhead waited for the
 // decider (the engine writes that span only when the answer lands; `holdRows`), so a replay shows the arm standing.
+// The clock skims the long waits (model/skim.js): through the core of a wait the recorded seconds pass faster than the
+// screen's, while everything a visitor should watch keeps the recorded pace; the chosen speed multiplies both.
 
 import { isObj, num, clamp } from '../util/format.js';
 import { rowActor, learnedIds, holdRows, shutdownRow } from '../model/pipeline.js';
+import { planSkim, advance, rateAt, spanAt, SKIM_DEFAULTS } from '../model/skim.js';
 
 // half speed lets a burst of JEV's decisions be followed; the faster ones skim the waiting
 export const SPEEDS = [0.5, 1, 2, 4];
@@ -111,12 +114,6 @@ function upperBound(sorted, x) {
   return lo;
 }
 
-/**
- * A playback clock over a bundle, at one of `SPEEDS`. `handlers`: `onRows(rows)` (rows that became due, in order),
- * `onSeek(t_rel, rows)` (a seek: the rows up to the target, to rebuild the state from), `onTime(t_rel)`,
- * `onState({playing, speed})`, `onEnd()`. The app calls `step(nowMs)` once per animation frame; it returns the clock
- * and the mirrored `qpos`.
- */
 /** The time bar's ticks of rows in playing order, `[{t, who}]`: an episode's end closes it until the next start, and the
  * rows in between that only report the shutdown get none (pipeline.js shutdownRow). In a bundle with a scorecard
  * (`scored`) the scene machines' ticks are left out: the card's own ticks mark the trials, and only up to the playhead
@@ -133,7 +130,14 @@ function eventTicks(rows, rel, scored = false) {
   return out;
 }
 
-export function createPlayer(bundle, handlers = {}) {
+/**
+ * A playback clock over a bundle, at one of `SPEEDS`. `handlers`: `onRows(rows)` (rows that became due, in order),
+ * `onSeek(t_rel, rows)` (a seek: the rows up to the target, to rebuild the state from), `onTime(t_rel)`,
+ * `onState({playing, speed, skim})`, `onEnd()`. The app calls `step(nowMs)` once per animation frame; it returns the
+ * clock, the mirrored `qpos` and the skim at the playhead (`rate`, `span`). `opts.skim`: the skim profile
+ * (model/skim.js skimProfile; null plans no skim), `opts.skimOn`: whether the clock skims at the start (default true).
+ */
+export function createPlayer(bundle, handlers = {}, opts = {}) {
   const meta = bundle.meta || {};
   // rows in wall order, the holds among them; a row without a wall stamp keeps its place after the row before it
   const rows = [];
@@ -161,10 +165,15 @@ export function createPlayer(bundle, handlers = {}) {
   const framesSpan = frames && pairs.length ? Math.max(0, frames.t_last - pairs[pairs.length - 1][1]) : 0;
   const duration = Math.max(meta.duration_s ?? 0, rel.length ? rel[rel.length - 1] : 0) + (meta.duration_s == null ? framesSpan : 0);
 
+  const skimPlan = opts.skim === null ? { spans: [], busy: [], waits: [] }
+    : planSkim({ rows: ordered, rel, frames, scene: bundle.scene, duration, profile: opts.skim ?? SKIM_DEFAULTS });
+  const spans = skimPlan.spans;
+
   let tRel = 0;
   let idx = 0;
   let playing = false;
   let speed = 1;
+  let skimOn = opts.skimOn !== false;
   let last = null;
   const timeCbs = [];
 
@@ -275,7 +284,7 @@ export function createPlayer(bundle, handlers = {}) {
   }
 
   function emitState() {
-    handlers.onState?.({ playing, speed });
+    handlers.onState?.({ playing, speed, skim: skimOn });
   }
 
   const player = {
@@ -288,11 +297,18 @@ export function createPlayer(bundle, handlers = {}) {
     get playing() { return playing; },
     get speed() { return speed; },
     get time() { return tRel; },
+    /** The skim plan (`spans`: the cores that play faster, model/skim.js planSkim) and whether the clock skims now. */
+    skim: skimPlan,
+    get skimOn() { return skimOn; },
     simAt,
     relAt,
     step(nowMs = performance.now()) {
-      // animation-frame and timer stamps can interleave by a few ms: the clock never steps back
-      if (playing && last != null) tRel = Math.min(duration, tRel + (Math.max(0, nowMs - last) / 1000) * speed);
+      // animation-frame and timer stamps can interleave by a few ms: the clock never steps back; through a skimmed core
+      // the recorded seconds run faster than the screen's (the chosen speed multiplies both)
+      if (playing && last != null) {
+        const dt = (Math.max(0, nowMs - last) / 1000) * speed;
+        tRel = skimOn ? advance(spans, tRel, dt, duration) : Math.min(duration, tRel + dt);
+      }
       last = nowMs;
       if (idx < ordered.length && rel[idx] <= tRel) {
         const due = [];
@@ -307,7 +323,9 @@ export function createPlayer(bundle, handlers = {}) {
       const tSim = simAt(tRel);
       for (const cb of timeCbs) cb(tRel);
       handlers.onTime?.(tRel);
-      return { t_rel: tRel, t_wall: t0 + tRel, t_sim: tSim, qpos: frames && frames.hz ? frameAtRel(tRel) : frameAt(tSim), playing, duration };
+      const span = skimOn ? spanAt(spans, tRel) : null;
+      return { t_rel: tRel, t_wall: t0 + tRel, t_sim: tSim, qpos: frames && frames.hz ? frameAtRel(tRel) : frameAt(tSim), playing, duration,
+        rate: span ? rateAt(spans, tRel) : 1, span };
     },
     play() {
       if (tRel >= duration) player.seek(0);
@@ -336,6 +354,12 @@ export function createPlayer(bundle, handlers = {}) {
     setSpeed(n) {
       const v = num(n, 1);
       speed = SPEEDS.includes(v) ? v : 1;
+      emitState();
+    },
+    /** Skim the long waits (true) or play every second at the chosen speed (false). */
+    setSkim(on) {
+      skimOn = !!on;
+      last = null;
       emitState();
     },
     onTime(cb) {

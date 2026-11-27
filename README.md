@@ -1,30 +1,31 @@
 # The pipeline HUD (`web/`)
 
 A static web page that shows the motion-based agentic control pipeline while it works, next to a 3-D mirror of the
-MuJoCo simulation: the LLM plans with a memory of motions, JEV decides and edits each motion to the scene, the engine
-runs the motion and watches it, and the motion memory grows with every success that is kept. The page replays recorded
+MuJoCo simulation: the LLM decides what to do with a memory of motions, DM (the page's name for JEV) decides how and
+edits each motion to the scene, the engine runs the motion and watches it, and the motion memory grows with every
+success that is kept. The page replays recorded
 episodes and follows a running simulator live; both deliver the same records, so they look the same. The design and
 the record formats are described in [docs/design/WEB_HUD.md](../docs/design/WEB_HUD.md).
 
 ## What the page shows
 
 ```
- World (3-D mirror, draggable objects)  │  LLM · Planner            looks, thinks, chooses a motion + insight
-                                        │  JEV · Decide, Edit & Watch  the menu, the decision chain, refusals, the edit, the watch
-                                        │  Engine · Execute            the running motion, its phase, the outcome
+ World (3-D mirror, draggable objects)  │  LLM · Decides what       looks, thinks, chooses a motion + insight
+                                        │  DM · Decides how         the menu, the decision chain, refusals, the edit, the watch
+                                        │  Engine · Execute         the running motion, its phase, the outcome
  Motion memory: hand · gaze · base · root (a kept success hangs under the motion it came from)
  Time bar (replay controls or LIVE), the task's progress, outcome, and the event feed
 ```
 
-* **LLM · Planner** lights up while the model perceives, thinks (with the seconds), asks for a menu or chooses. It shows
+* **LLM · Decides what** lights up while the model perceives, thinks (with the seconds), asks for a menu or chooses. It shows
   the last image it looked at (with the objects it detected), its last words, and its choice: the motion, what it is
   bound to and the one-line insight.
-* **JEV · Decide, Edit & Watch** shows the menu while it is built (every candidate decided for the current scene), which
+* **DM · Decides how** shows the menu while it is built (every candidate decided for the current scene), which
   motions fit, the one the LLM chose, the decision (grasp face, pinch, pad height, elevation, yaw, lift, speed, each
   with the decider's confidence), a refusal with its reason, and the edit (the motion as authored, dashed, and as
   edited to the scene).
 * **Engine · Execute** shows the running motion, its channel and the robot's control mode, the phase, a pause when
-  the scene changed, and the outcome. The watch belongs to JEV: while a motion runs, JEV's block shows that it watches
+  the scene changed, and the outcome. The watch belongs to DM: while a motion runs, DM's block shows that it watches
   every tick (`watching every tick · check 7 · p 0.02 · carry on`), and its steps list keeps the chain of decisions,
   re-decisions, edits and refusals of the current command, revealed one step at a time so a burst can be followed.
 * **Re-edits and the watch.** A follow of a moved object is a step (`object moved 3.9 cm → re-edited at phase 0.25`)
@@ -158,9 +159,10 @@ replay shows both).
 | `?episode=<id>` | replay `episodes/<id>/episode.json` |
 | `?ws=<url>` | follow a running simulator |
 | `?t=<seconds>` | start a replay at that moment |
-| `?speed=0.5\|1\|2\|4` | replay speed (½× lets a burst of JEV's decisions be followed) |
+| `?speed=0.5\|1\|2\|4` | replay speed (½× lets a burst of DM's decisions be followed) |
+| `?skim=0\|1` | skim the long waits of a replay (see below; otherwise the visitor's last choice, on at first) |
 | `?autoplay=0` | start a replay paused |
-| `?theme=light\|dark` | the theme (otherwise the system's, or the last choice made with the toggle) |
+| `?theme=light\|dark` | the theme (otherwise the last choice made with the toggle, light at first) |
 | `?debug=1` | show errors, rejected promises, console errors and a page wider than the window in a panel |
 | `?still=1` | no animations (for headless captures, see below) |
 | `?score=open\|closed` | the Score block opened or closed at load (otherwise as the visitor left it, closed at first) |
@@ -168,12 +170,28 @@ replay shows both).
 | `?az=<deg>&el=<deg>&dist=<m>` | any of them: the azimuth and elevation (from the robot's heading, as the presets) and the distance of the camera at load, in place of the preset's and the fitted one |
 
 Keyboard: <kbd>space</kbd> play / pause, <kbd>←</kbd> <kbd>→</kbd> seek 5 s, <kbd>0</kbd> ½× speed, <kbd>1</kbd>
-<kbd>2</kbd> <kbd>4</kbd> speed, <kbd>f</kbd> frame the scene, <kbd>t</kbd> theme.
+<kbd>2</kbd> <kbd>4</kbd> speed, <kbd>s</kbd> skim the long waits, <kbd>f</kbd> frame the scene, <kbd>t</kbd> theme.
+
+## Skimming the long waits
+
+A recorded episode spends much of its time waiting for a model: the LLM thinking between two calls, and DM building
+the menu of a question while the robot stands. A replay plays the middle of such a wait faster (6×, a long one up to
+10×) and everything else at the recorded pace: a running motion and everything DM does while it runs (its edits,
+re-edits, watch checks and re-decisions, the real-time lane), the LLM's words (for their reading time), every event, the
+robot moving, a sudden move of the world, and the first seconds of an episode. A wait's first and last 1.5 s also play at
+1×, and many short thoughts in a row never skim. In the real-time scenes (C-1 .. C-6) a wait in which the world moves
+plays at 2.5×. While the replay skims, a badge over the world says so (`▶▶ 6× LLM thinking`, `▶▶ 6× DM building the
+menu`) and the skimmed stretches are hatched on the time bar; the clock keeps the recording's own times, and the page's
+animations keep their own pace. **▶▶ skim waits** in the bar (or <kbd>s</kbd>, or `?skim=0`) turns it off.
+`episodes/skim.json` may set a scene family's or an episode's own values (ranges that always play at 1×, factors, the
+intro); the rules are in [docs/design/WEB_HUD.md](../docs/design/WEB_HUD.md) section 8.6.
 
 ## Tests and captures
 
 ```bash
 npm test        # the reducer over a recorded episode (tests/fixtures): menu, choice, decision, plan, memory, outcome;
+                # then test_skim.mjs: the skim's rules on hand-made rows and on every shipped bundle (no skimmed
+                # stretch over a run, DM's work, the words, the events or the robot moving);
                 # re-edits, splices, the watch's verdicts and holds (paper_sweep_4 bundles are checked when present);
                 # the paper scenes' task pills and counters, the scene machines' events, real-time motions (re-plans
                 # at 5 Hz, key moments, loops) and the plan overlay at 5 Hz; the scorecard (the chip, the Score block's
@@ -220,10 +238,11 @@ src/transport/live.js replay.js   the WebSocket client and the replay player
 src/viewport/                     MuJoCo WASM + three.js: the mirror, the scene's materials and textures, the motion's
                                   path, dragging
 src/model/score.js                the scorecard at the playhead: the chip's number, the Score block's lines, the marks
+src/model/skim.js                 the replay's skim of the long waits: which stretches play faster, and how fast
 src/hud/panel.js memory.js feed.js the three blocks and their connectors, the memory graph, the bar and feed
 src/hud/score.js                  the Score block under the three (the record behind the chip)
 src/util/                         formatting, colours, easing, DOM helpers
-episodes/                         replay bundles and index.json
+episodes/                         replay bundles, index.json and skim.json (the episodes' own skim settings)
 tests/                            node tests and the recorded fixture
 scripts/vendor.mjs                copies the browser libraries from node_modules into vendor/
 ```

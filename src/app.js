@@ -6,7 +6,8 @@
 //   (nothing)                     live when the page is served by the bridge itself (its /api/scene answers), else the
 //                                 first bundle of episodes/index.json, else a quiet empty state
 //   ?t=<s> ?speed=0.5|1|2|4 ?autoplay=0   replay start time, speed, start paused
-//   ?theme=light|dark ?debug=1        theme, the error sink
+//   ?skim=0|1                     skim the long waits of a replay (otherwise the visitor's last choice, on at first)
+//   ?theme=light|dark ?debug=1        theme (otherwise the visitor's last choice, light at first), the error sink
 //   ?cam=default|front|side|top ?az=<deg> ?el=<deg> ?dist=<m>   the camera at load (captures); the buttons work as ever
 //   ?score=open|closed            the Score block at load (otherwise the visitor's last choice, closed at first)
 //
@@ -18,6 +19,7 @@ import { createPanel } from './hud/panel.js';
 import { createMemory } from './hud/memory.js';
 import { createFeed } from './hud/feed.js';
 import { loadBundle, createPlayer, initialLibrary, SPEEDS } from './transport/replay.js';
+import { skimProfile, skimOverrides } from './model/skim.js';
 import { connectLive, createLiveMirror, fetchModel, modelUrlFor, DEFAULT_WS } from './transport/live.js';
 import { boundName, num, clamp, fmtBytes, fmtClock, refName } from './util/format.js';
 import { createRecorder } from './util/recorder.js';
@@ -29,6 +31,9 @@ const RAF_STALL_MS = 100;           // no animation frame for this long (a hidde
 const SEEK_STEP_S = 5;
 const SCORE_SEEK_LEAD_S = 1.0;      // a click on a trial of the Score block replays from this long before it was decided
 const THEME_KEY = 'sprout-hud-theme';
+const SKIM_KEY = 'sprout-hud-skim';     // the skim toggle as the visitor left it ('off'; on at first)
+// what the fast-forward badge says the replay is skimming through
+const SKIM_WHAT = { llm: 'LLM thinking', dm: 'DM building the menu' };
 const SCORE_KEY = 'sprout-hud-score';   // the Score block open or closed, as the visitor left it
 const DROP_SETTLE_MS = 300;
 const HINT_MS = 2600;               // how long a hint raised by the viewport stays
@@ -56,7 +61,35 @@ const ui = {
   emptyConnect: $('empty-connect'),
   themeBtn: $('theme-btn'),
   memory: $('memory'),
+  ff: $('ff'),
 };
+
+/** Whether a replay skims its long waits at load: `?skim=0|1`, else the visitor's last choice, else on. */
+function skimAtLoad() {
+  const q = params.get('skim');
+  if (q === '0' || q === '1') return q === '1';
+  try {
+    return localStorage.getItem(SKIM_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function setSkim(on) {
+  if (!player) return;
+  player.setSkim(on);
+  try {
+    localStorage.setItem(SKIM_KEY, on ? 'on' : 'off');
+  } catch {
+    /* private mode: the choice lasts for this page only */
+  }
+}
+
+// the episodes' own skim settings (episodes/skim.json: a scene family's or an episode's keep ranges, intro, factors);
+// a site without the file skims by the defaults
+const skimConfig$ = fetch(new URL('episodes/skim.json', location.href))
+  .then((res) => (res.ok ? res.json() : null))
+  .catch(() => null);
 
 /** The Score block at load: `?score=open|closed`, else the visitor's last choice, else closed (the pipeline's blocks keep
  * their room; the bar's chip shows the number). */
@@ -91,6 +124,7 @@ const feed = createFeed($('bar'), {
   onToggle: () => player && player.toggle(),
   onSeek: (t) => player && player.seek(t),
   onSpeed: (n) => player && player.setSpeed(n),
+  onSkim: () => player && setSkim(!player.skimOn),
   onScore: () => panel.toggleScore(),
 });
 
@@ -118,13 +152,9 @@ const vpWarned = new Set();
 
 // ---- theme ---------------------------------------------------------------------------------------------------------
 function theme() {
+  // index.html sets the theme before anything renders: the visitor's choice, else light
   const t = document.documentElement.dataset.theme;
-  if (t === 'light' || t === 'dark') return t;
-  try {
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
+  return t === 'dark' ? 'dark' : 'light';
 }
 
 function setTheme(t) {
@@ -538,6 +568,8 @@ async function startReplay(url, vpReady$) {
   note('');
   showNotes(bundle.meta.notes, bundle.scene && bundle.scene.description);
   state = seed(initialState(), bundle);
+  const skimCfg = await skimConfig$;
+  const skim = skimProfile(bundle.meta.scene, skimOverrides(skimCfg, episodeId ?? bundle.meta.id, bundle.meta.scene));
   player = createPlayer(bundle, {
     onRows: (rows) => {
       for (const r of rows) {
@@ -556,13 +588,16 @@ async function startReplay(url, vpReady$) {
         for (const r of rows) applyWorld(r, bundle.scene);
       }
     },
-    onState: ({ playing, speed }) => {
+    onState: ({ playing, speed, skim: on }) => {
       feed.setPlaying(playing);
       feed.setSpeed(speed);
+      feed.setSkim(on);
     },
-  });
+  }, { skim, skimOn: skimAtLoad() });
   t0 = player.t0;
   feed.setTicks(player.ticks, player.duration);
+  feed.setSkimSpans(player.skim.spans, player.duration);
+  feed.setSkim(player.skimOn);
   feed.setScoreTicks(scoreTicks(bundle.score, player.relAt));
   feed.setSpeed(player.speed);
   const speed = num(params.get('speed'));
@@ -731,10 +766,28 @@ function renderHud() {
 }
 
 /** Advance the clock to `now` (ms): rows that became due are reduced, the time-derived fields ticked, the mirror posed. */
+/** The fast-forward badge over the world and the toggle's glow: shown while the playing clock runs through a skimmed
+ * core (from the first moment it runs faster than the recording), with the core's factor and what is being waited for. */
+let ffKey = null;
+function showSkim(out) {
+  const span = out && out.playing && out.span && out.rate > 1.05 ? out.span : null;
+  const key = span ? `${span.kind}|${Math.round(span.k)}` : null;
+  if (key === ffKey) return;
+  ffKey = key;
+  feed.setSkimming(!!span);
+  if (!ui.ff) return;
+  ui.ff.classList.toggle('on', !!span);
+  if (!span) return;
+  ui.ff.dataset.kind = span.kind;
+  ui.ff.querySelector('.ff-k').textContent = `${Math.round(span.k)}×`;
+  ui.ff.querySelector('.ff-what').textContent = SKIM_WHAT[span.kind] || 'waiting';
+}
+
 function pump(now) {
   if (mode === 'replay' && player) {
     const out = player.step(now);
     clock = { t: out.t_sim, t_wall: out.t_wall, t_rel: out.t_rel };
+    showSkim(out);
     if (out.qpos && vpReady) vpCall('setState', out.qpos);
   } else if (mode === 'live' && mirror) {
     const smp = mirror.sample(now);
@@ -806,6 +859,10 @@ document.addEventListener('keydown', (e) => {
     case 't':
     case 'T':
       setTheme(theme() === 'dark' ? 'light' : 'dark');
+      break;
+    case 's':
+    case 'S':
+      if (player) setSkim(!player.skimOn);
       break;
     default:
   }

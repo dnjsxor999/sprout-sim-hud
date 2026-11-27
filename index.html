@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Motion-based agentic control</title>
-  <meta name="description" content="A language model plans with a memory of motions; JEV decides and edits each motion to the scene; the engine runs and watches it. Live or replayed next to the MuJoCo simulation.">
-  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="A language model decides what to do with a memory of motions; DM decides how, editing each motion to the scene; the engine runs it and watches it. Live or replayed next to the MuJoCo simulation.">
+  <meta name="color-scheme" content="light dark">
   <script>
-    // Before anything renders: the theme (a stored choice or ?theme=, else the system's) and the debug sink, which
+    // Before anything renders: the theme (?theme=, else the visitor's last choice, else light) and the debug sink, which
     // collects window errors, unhandled rejections and console errors into #debug (shown with ?debug=1).
     (function () {
       var q = new URLSearchParams(location.search);
@@ -15,7 +15,7 @@
       if (theme !== 'light' && theme !== 'dark') {
         try { theme = localStorage.getItem('sprout-hud-theme'); } catch (e) { theme = null; }
       }
-      if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
       // ?still=1: no animations (a headless capture renders no frame between a change and the screenshot)
       if (q.get('still') === '1') document.documentElement.classList.add('still');
       var lines = [];
@@ -58,7 +58,7 @@
   <script type="importmap">
     {"imports": {"three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/"}}
   </script>
-  <script type="module" src="src/app.js?v=20261116a"></script>   <!-- the query is a cache key: bump it when src/ changes, a plain reload then fetches the new modules -->
+  <script type="module" src="src/app.js?v=20261127a"></script>   <!-- the query is a cache key: bump it when src/ changes, a plain reload then fetches the new modules -->
 </head>
 <body>
   <div class="app">
@@ -109,12 +109,16 @@
             <button type="button" data-cam="frame" title="Frame the scene (f)">frame</button>
           </div>
           <div class="vp-hint" id="vp-hint" hidden></div>
+          <!-- the fast-forward badge: shown while the replay skims a long wait (app.js showSkim) -->
+          <div class="ff mono" id="ff" aria-hidden="true">
+            <svg class="ff-arrows" viewBox="0 0 22 12"><path d="M1 1.2l8.5 4.8L1 10.8z"/><path d="M11.5 1.2l8.5 4.8-8.5 4.8z"/></svg><span class="ff-k"></span><span class="ff-what"></span>
+          </div>
         </div>
         <div class="vp-note" id="vp-note" hidden><p></p></div>
         <div class="empty" id="empty" hidden>
           <div class="empty-card">
             <h2>No episode loaded</h2>
-            <p>This page shows the motion-based agentic control pipeline at work: the LLM plans, JEV decides and edits each
+            <p>This page shows the motion-based agentic control pipeline at work: the LLM decides what to do, DM decides how and edits each
               motion to the scene, the engine runs and watches it, and the motion memory grows with every success.</p>
             <h3>Replay a recorded run</h3>
             <p>Export a run folder into a bundle and reload:<br><code>tools/web/export_episode.py &lt;run dir&gt; --out web/episodes/&lt;id&gt;</code></p>

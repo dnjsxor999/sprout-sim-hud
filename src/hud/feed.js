@@ -1,5 +1,6 @@
-// The bottom bar (docs/design/WEB_HUD.md sections 8.1 and 8.5): the replay controls (play / pause, speed, a scrubber
-// with the episode's event ticks coloured by actor, the time), or a LIVE indicator with the elapsed time; the task's
+// The bottom bar (docs/design/WEB_HUD.md sections 8.1, 8.5 and 8.6): the replay controls (play / pause, speed, the skim
+// toggle, a scrubber with the episode's event ticks coloured by actor and its skimmed waits hatched on the track, the
+// time), or a LIVE indicator with the elapsed time; the task's
 // progress (its predicates, or a `papers` task's goals with a counter for each component goal), the score chip of an
 // episode with a scorecard (its primary number at the playhead, model/score.js) and the outcome; and the event feed, the
 // page's full record and its only scrolling element.
@@ -20,8 +21,8 @@ const ICON_PLAY = 'M7 4.5v11l9-5.5z';
 const ICON_PAUSE = 'M6 4.5h3v11H6zM11 4.5h3v11h-3z';
 
 /**
- * `root`: the bar element. `handlers`: `onToggle()`, `onSeek(t_rel)`, `onSpeed(n)`, `onScore()` (the score chip was
- * clicked: the panel opens the Score block).
+ * `root`: the bar element. `handlers`: `onToggle()`, `onSeek(t_rel)`, `onSpeed(n)`, `onSkim()` (the skim toggle was
+ * clicked), `onScore()` (the score chip was clicked: the panel opens the Score block).
  */
 export function createFeed(root, handlers = {}) {
   const playIcon = s('path', { d: ICON_PLAY });
@@ -33,7 +34,15 @@ export function createFeed(root, handlers = {}) {
       return h('button', { type: 'button', 'data-speed': String(n), title: `${face} speed (${SPEED_KEY[n] ?? n})`,
         'aria-label': `${n} times speed` }, face);
     }));
+  // the skim toggle: on, the long waits play faster (model/skim.js); it glows while the playhead is in one
+  const skimBtn = h('button', { class: 'skim-btn', type: 'button', 'aria-pressed': 'true',
+    title: 'Fast-forward the long waits: the LLM thinking, DM building the menu (s)' },
+  s('svg', { class: 'skim-glyph', viewBox: '0 0 22 12', 'aria-hidden': 'true' },
+    s('path', { d: 'M1 1.2l8.5 4.8L1 10.8z' }), s('path', { d: 'M11.5 1.2l8.5 4.8-8.5 4.8z' })),
+  h('span', { class: 'skim-label mono' }, 'skim waits'));
   const ticks = s('svg', { class: 'ticks', viewBox: '0 0 1000 14', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  // the skimmed cores, hatched over the track (where the replay will run faster)
+  const skims = h('div', { class: 'skims', 'aria-hidden': 'true' });
   // the scorecard's trials, under the track: clipped at the playhead, so the bar never tells how the game goes on
   const sticks = s('svg', { class: 'sticks', viewBox: '0 0 1000 6', preserveAspectRatio: 'none', 'aria-hidden': 'true',
     hidden: true });
@@ -41,7 +50,7 @@ export function createFeed(root, handlers = {}) {
   const knob = h('div', { class: 'knob' });
   const tip = h('div', { class: 'tip mono', hidden: true });
   const scrub = h('div', { class: 'scrub', role: 'slider', tabindex: '0', 'aria-label': 'Episode time', 'aria-valuemin': '0' },
-    ticks, h('div', { class: 'track' }, played), sticks, knob, tip);
+    ticks, h('div', { class: 'track' }, played), skims, sticks, knob, tip);
   const liveInd = h('div', { class: 'live-ind', hidden: true },
     h('span', { class: 'live-dot', 'aria-hidden': 'true' }), h('span', { class: 'mono' }, 'LIVE'), h('span', { class: 'live-t mono' }));
   const time = h('span', { class: 'time mono' }, '0:00 / 0:00');
@@ -55,7 +64,8 @@ export function createFeed(root, handlers = {}) {
   list.append(empty);
   const jump = h('button', { class: 'feed-jump mono', type: 'button', hidden: true }, '↓ latest');
   root.replaceChildren(
-    h('div', { class: 'transport' }, play, speeds, scrub, liveInd, time, h('div', { class: 'spacer' }), chip, preds, outcome),
+    h('div', { class: 'transport' }, play, speeds, skimBtn, scrub, liveInd, time, h('div', { class: 'spacer' }), chip, preds,
+      outcome),
     h('div', { class: 'feed-wrap' }, list, jump));
   chip.addEventListener('click', () => handlers.onScore?.());
 
@@ -73,6 +83,7 @@ export function createFeed(root, handlers = {}) {
     const b = e.target.closest('button[data-speed]');
     if (b) handlers.onSpeed?.(Number(b.dataset.speed));
   });
+  skimBtn.addEventListener('click', () => handlers.onSkim?.());
 
   // scrubbing: pointer down / move seeks (once per frame), hovering shows the time under the pointer
   const tAt = (clientX) => {
@@ -211,6 +222,7 @@ export function createFeed(root, handlers = {}) {
       mode = m;
       setHidden(play, m !== 'replay');
       setHidden(speeds, m !== 'replay');
+      setHidden(skimBtn, m !== 'replay');
       setHidden(scrub, m !== 'replay');
       setHidden(time, m !== 'replay');
       setHidden(liveInd, m !== 'live');
@@ -247,6 +259,24 @@ export function createFeed(root, handlers = {}) {
     },
     setSpeed(n) {
       for (const b of speeds.querySelectorAll('button')) setClass(b, 'on', Number(b.dataset.speed) === n);
+    },
+    /** The skim plan's cores `[{ca, cb}]` (seconds of the bar), hatched over the track while the skim is on. */
+    setSkimSpans(spans, dur = duration) {
+      const d = num(dur, 0) || 1;
+      skims.replaceChildren(...(spans || []).map((x) => h('i', { style: {
+        left: `${((100 * clamp(x.ca, 0, d)) / d).toFixed(3)}%`,
+        width: `${((100 * (clamp(x.cb, 0, d) - clamp(x.ca, 0, d))) / d).toFixed(3)}%` } })));
+      setHidden(skimBtn, mode !== 'replay');
+    },
+    /** The skim on or off (the toggle's state; the hatching shows only while it is on). */
+    setSkim(on) {
+      setAttr(skimBtn, 'aria-pressed', on ? 'true' : 'false');
+      setClass(skimBtn, 'on', !!on);
+      setClass(skims, 'off', !on);
+    },
+    /** The playhead is in a skimmed core right now (the toggle's glyph runs). */
+    setSkimming(on) {
+      setClass(skimBtn, 'active', !!on);
     },
     /** The clock: `t_rel` seconds into a replay, or the live elapsed seconds. */
     setTime(tRel) {

@@ -1,4 +1,4 @@
-// The pipeline panel: three stacked blocks (LLM · Planner, JEV · Decide, Edit & Watch, Engine · Execute) and the
+// The pipeline panel: three stacked blocks (LLM · Decides what, DM · Decides how, Engine · Execute) and the
 // connectors between them and to the world (the 3-D view) and the motion memory (docs/design/WEB_HUD.md sections 2,
 // 8.1 and 11). Everything is drawn from the reducer's state; the only state kept here is what the DOM already shows
 // (so unchanged parts are not touched), which pulses were already animated, and how far JEV's steps are revealed:
@@ -105,7 +105,7 @@ function blockShell(actor, title, sub) {
 }
 
 function buildLlm() {
-  const b = blockShell('llm', 'LLM', 'Planner');
+  const b = blockShell('llm', 'LLM', 'Decides what');
   b.append(h('div', { class: 'llm-body' },
     h('figure', { class: 'cam', hidden: true },
       h('img', { alt: 'The head-camera image the LLM looked at last', decoding: 'async' }),
@@ -124,13 +124,13 @@ function buildLlm() {
 }
 
 function buildJev() {
-  const b = blockShell('jev', 'JEV', 'Decide, Edit & Watch');
+  const b = blockShell('jev', 'DM', 'Decides how');
   // the refusal pill sits on the status line ("Refused right_reach" + the reason): the step list below says the rest,
   // and the block keeps its room for the steps and the card
   el(b, '.status').append(h('span', { class: 'pill fail mono rp', hidden: true }));
   b.append(
     h('div', { class: 'menu', hidden: true }, h('div', { class: 'chips' })),
-    h('ol', { class: 'steps', hidden: true, 'aria-label': 'What JEV did for the current command' }),
+    h('ol', { class: 'steps', hidden: true, 'aria-label': 'What DM did for the current command' }),
     h('div', { class: 'card', hidden: true },
       h('div', { class: 'card-main' },
         h('div', { class: 'row-head' },
@@ -141,7 +141,7 @@ function buildJev() {
         h('p', { class: 'card-joined mono', hidden: true }),
         h('div', { class: 'fields' }),
         h('p', { class: 'reason mono' })),
-      s('svg', { class: 'edit', viewBox: '0 0 96 64', hidden: true, role: 'img', 'aria-label': 'The motion before (dashed) and after JEV edited it, seen from above' },
+      s('svg', { class: 'edit', viewBox: '0 0 96 64', hidden: true, role: 'img', 'aria-label': 'The motion before (dashed) and after DM edited it, seen from above' },
         s('path', { class: 'ghost' }), s('path', { class: 'edited' }), s('circle', { class: 'goal', r: 3.2 }),
         // a two-handed motion's second arm (`plan.second`), drawn as it is beside the first
         s('path', { class: 'ghost sec', hidden: true }), s('path', { class: 'edited sec', hidden: true }),
@@ -201,7 +201,7 @@ function llmStatus(st) {
     case 'reading': return 'Reading a progress report';
     case 'asking': {
       const q = st.jev.query || st.jev.menu || {};
-      return `Asking JEV which motions fit “${q.intent ?? '…'}”${q.target ? ` on ${q.target}` : ''}`;
+      return `Asking DM which motions fit “${q.intent ?? '…'}”${q.target ? ` on ${q.target}` : ''}`;
     }
     case 'choosing': {
       if (tool === 'jev_stop') return 'Stopping the motion';
@@ -362,7 +362,7 @@ export function watchLine(st) {
   else text = 'watched every tick · no decider check';
   const title = resting ? `the watch rests while the playhead holds for the decider (${run.held.why ?? 'a scene change'})`
     : w && w.why ? `the decider's latest check: ${w.why}`
-      : 'JEV follows the running motion at every tick and asks the decider at periodic checks whether its decision still stands';
+      : 'DM follows the running motion at every tick and asks its decider at periodic checks whether the decision still stands';
   return { text, live: live && !resting, intervene: live ? !resting && !!(w && w.intervene) : run.n_intervene > 0, w, title };
 }
 
@@ -371,8 +371,8 @@ export function watchLine(st) {
 export function jevBadges(st) {
   const j = st.jev;
   const items = [];
-  if (j.n_redecisions > 0) items.push(['re-decided', `×${j.n_redecisions}`, `JEV re-decided ${j.n_redecisions}×${j.decision && j.decision.change && j.decision.change.kind ? ` after a predicted ${j.decision.change.kind}` : ''}`]);
-  if (j.reedits > 0) items.push(['re-edited', `×${j.reedits}`, `JEV re-edited the motion to the moved object ${j.reedits}×`]);
+  if (j.n_redecisions > 0) items.push(['re-decided', `×${j.n_redecisions}`, `DM re-decided ${j.n_redecisions}×${j.decision && j.decision.change && j.decision.change.kind ? ` after a predicted ${j.decision.change.kind}` : ''}`]);
+  if (j.reedits > 0) items.push(['re-edited', `×${j.reedits}`, `DM re-edited the motion to the moved object ${j.reedits}×`]);
   if (j.splices > 0) items.push(['spliced', `×${j.splices}`, `a changed decision was spliced into the running motion ${j.splices}×`]);
   if (j.chain > 1) items.push(['run', String(j.chain), `run ${j.chain} of the command`]);
   return items;

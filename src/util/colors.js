@@ -6,13 +6,13 @@ export const ACTORS = ['llm', 'jev', 'engine', 'memory', 'task', 'world', 'run',
 
 export const ACTOR_LABEL = {
   llm: 'LLM',
-  jev: 'JEV',
+  jev: 'DM',
   engine: 'Engine',
   memory: 'Memory',
   task: 'Task',
   world: 'World',
   run: 'Run',
-  fail: 'JEV',
+  fail: 'DM',
 };
 
 /** The CSS custom property holding an actor's hue (`var(--jev)`), muted for anything unknown. */

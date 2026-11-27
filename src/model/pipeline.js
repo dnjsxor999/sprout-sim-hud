@@ -697,7 +697,7 @@ function callText(tool, a) {
     case 'get_task_status': return 'asks whether the task is done';
     case 'jev_memory': return 'lists the motion memory';
     case 'jev_query_options':
-      return `asks JEV which motions fit “${a.intent ?? '?'}”${a.target ? ` on ${a.target}` : ''}`;
+      return `asks DM which motions fit “${a.intent ?? '?'}”${a.target ? ` on ${a.target}` : ''}`;
     case 'jev_execute': {
       const c = parseChoice(a, null);
       const bind = bindingsText(c.bindings);

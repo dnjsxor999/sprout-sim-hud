@@ -1,0 +1,5 @@
+{
+  "about": "The replay's skim of the long waits, per scene family and per episode (web/src/model/skim.js, docs/design/WEB_HUD.md section 8.6). 'scenes' are keyed by a scene-name prefix, 'episodes' by the id in index.json; a value is any key of SKIM_DEFAULTS, 'keep' lists [from_s, to_s] ranges of the time bar that always play at 1x, 'skim' ranges that skim despite the length rule (never over a 1x rule). Empty: every episode skims by the defaults and its scene family's profile.",
+  "scenes": {},
+  "episodes": {}
+}

@@ -1,6 +1,7 @@
 /* The web HUD of the motion-based agentic control pipeline (docs/design/WEB_HUD.md section 8.1).
-   Colours are tokens on :root: dark by default, light with the system setting (unless the page is set to dark) or
-   with data-theme="light". Each actor has a hue (dots, glows, fills) and an ink (its hue tuned for text). */
+   Colours are tokens on :root: the page sets data-theme before it renders (light, unless the visitor chose dark or
+   ?theme=dark); without it the tokens follow the system setting. Each actor has a hue (dots, glows, fills) and an ink
+   (its hue tuned for text). */
 
 :root {
   color-scheme: dark;
@@ -390,6 +391,35 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
   backdrop-filter: blur(6px);
 }
 .vp-hint.flash { color: var(--text); border-color: color-mix(in srgb, var(--engine) 50%, transparent); }
+/* the fast-forward badge (app.js showSkim): over the world while the replay skims a long wait, its arrows running in the
+   colour of whom the pipeline waits for (the LLM thinking, DM building the menu); it fades in and out with the pace */
+.ff {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hair-2);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  color: var(--text);
+  font-size: 11.5px;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity .25s ease, transform .25s ease;
+}
+.ff.on { opacity: 1; transform: translate(-50%, 0); }
+.ff-arrows { display: block; width: 19px; height: 11px; fill: var(--llm-ink); }
+.ff[data-kind="dm"] .ff-arrows { fill: var(--jev-ink); }
+.ff.on .ff-arrows path { animation: ff-run .6s linear infinite; }
+.ff.on .ff-arrows path:nth-child(2) { animation-delay: .3s; }
+.ff-k { font-weight: 600; }
+.ff-what { color: var(--muted); }
 .vp-note {
   position: absolute;
   inset: 0;
@@ -959,6 +989,36 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .speeds { display: flex; flex: none; border: 1px solid var(--hair-2); border-radius: 8px; overflow: hidden; }
 .speeds button { padding: 4px 8px; border: 0; background: transparent; color: var(--faint); font: 500 11px var(--mono); cursor: pointer; }
 .speeds button.on { background: var(--panel-3); color: var(--text); }
+/* the skim toggle (feed.js): on, the long waits play faster; its arrows run while the playhead is in one */
+.skim-btn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--hair-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+  font: 500 11px var(--mono);
+  cursor: pointer;
+}
+.skim-btn.on { background: var(--panel-3); color: var(--text); }
+.skim-glyph { display: block; width: 15px; height: 9px; fill: currentColor; }
+.skim-btn.on .skim-glyph { fill: var(--llm-ink); }
+.skim-btn.on.active .skim-glyph path { animation: ff-run .6s linear infinite; }
+.skim-btn.on.active .skim-glyph path:nth-child(2) { animation-delay: .3s; }
+/* the skimmed cores hatched over the track (hidden while the skim is off) */
+.scrub .skims { position: absolute; left: 0; right: 0; top: 16px; height: 9px; pointer-events: none; }
+.scrub .skims.off { display: none; }
+.scrub .skims i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--llm) 38%, transparent) 0 2px, transparent 2px 5px);
+}
 .scrub { position: relative; flex: 1 1 260px; min-width: 140px; height: 30px; cursor: pointer; touch-action: none; }
 .scrub .ticks { position: absolute; left: 0; top: 1px; width: 100%; height: 14px; }
 .tk { stroke-width: 1.5; opacity: .8; }
@@ -1182,6 +1242,10 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
   0% { opacity: .95; transform: scaleY(1); }
   60%, 100% { opacity: .3; transform: scaleY(.55); }
 }
+@keyframes ff-run {
+  0%, 100% { opacity: .25; }
+  50% { opacity: 1; }
+}
 @keyframes watch-blink {
   0% { color: var(--text); background-color: color-mix(in srgb, var(--wd) 16%, transparent); }
   100% { background-color: transparent; }
@@ -1261,6 +1325,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
   .card .row-head { flex-wrap: wrap; row-gap: 2px; }
   .card-title { flex: 1 1 auto; }
   .vp-hint { display: none !important; }
+  .ff { top: 38px; }
   .cam { max-width: 280px; }
   .hb .badge { display: none; }
 }
