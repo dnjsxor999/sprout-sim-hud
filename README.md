@@ -165,6 +165,7 @@ replay shows both).
 | `?theme=light\|dark` | the theme (otherwise the last choice made with the toggle, light at first) |
 | `?debug=1` | show errors, rejected promises, console errors and a page wider than the window in a panel |
 | `?still=1` | no animations (for headless captures, see below) |
+| `?embed=1` | the page inside another page (the project page's replays): no episode picker, Record or Connect; the brand opens the replay full size in a new tab |
 | `?score=open\|closed` | the Score block opened or closed at load (otherwise as the visitor left it, closed at first) |
 | `?cam=default\|front\|side\|top` | the camera preset at load (`default` is the scene's own view when its preset names one; the buttons work as ever afterwards) |
 | `?az=<deg>&el=<deg>&dist=<m>` | any of them: the azimuth and elevation (from the robot's heading, as the presets) and the distance of the camera at load, in place of the preset's and the fitted one |

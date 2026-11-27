@@ -18,6 +18,21 @@
       document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
       // ?still=1: no animations (a headless capture renders no frame between a change and the screenshot)
       if (q.get('still') === '1') document.documentElement.classList.add('still');
+      // ?embed=1: the page inside another one (the project page's replays): no episode picker, Record or Connect, and
+      // the brand opens this replay full size in a new tab
+      if (q.get('embed') === '1') {
+        document.documentElement.classList.add('embed');
+        document.addEventListener('DOMContentLoaded', function () {
+          var brand = document.querySelector('.brand');
+          if (!brand) return;
+          var full = new URLSearchParams(location.search);
+          full.delete('embed');
+          brand.href = location.pathname + '?' + full.toString();
+          brand.target = '_blank';
+          brand.rel = 'noopener';
+          brand.title = 'Open this replay full size';
+        });
+      }
       var lines = [];
       var show = q.get('debug') === '1';
       function flush() {

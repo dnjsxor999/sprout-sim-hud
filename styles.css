@@ -216,6 +216,9 @@ button, input, select { font: inherit; color: inherit; }
   text-overflow: ellipsis;
 }
 
+/* ?embed=1 (the project page's replays): the replay chosen by the page around it, nothing to pick, record or connect */
+.embed .picker, .embed .rec-btn, .embed .connect { display: none !important; }
+
 .connect { position: relative; }
 .connect summary {
   list-style: none;
