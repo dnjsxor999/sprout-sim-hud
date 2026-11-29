@@ -1145,6 +1145,16 @@
   "group": "paper_sweep_4"
  },
  {
+  "id": "paper_sweep_4/015_papers-b2a_clear_goal_s9002_claude",
+  "title": "papers/b2a_clear_goal, seed 9002",
+  "scene": "papers/b2a_clear_goal",
+  "seed": 9002,
+  "outcome": "success",
+  "duration_s": 1255.096,
+  "bytes": 54118709,
+  "group": "paper_sweep_4"
+ },
+ {
   "id": "paper_sweep_4/018_papers-b2b_clear_access_s9001_claude",
   "title": "papers/b2b_clear_access, seed 9001",
   "scene": "papers/b2b_clear_access",
