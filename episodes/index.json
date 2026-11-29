@@ -1181,7 +1181,7 @@
   "seed": 9001,
   "outcome": "success",
   "duration_s": 162.796,
-  "bytes": 20924991,
+  "bytes": 20925574,
   "group": "paper_sweep_4"
  },
  {
@@ -1191,7 +1191,7 @@
   "seed": 9002,
   "outcome": "success",
   "duration_s": 161.608,
-  "bytes": 20895480,
+  "bytes": 20896063,
   "group": "paper_sweep_4"
  },
  {
