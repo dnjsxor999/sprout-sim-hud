@@ -387,27 +387,25 @@ async function loadIndex() {
   }
 }
 
-// The paper's demo scenes in the paper's own order (docs/design/PAPER_SCENES.md): the picker sorts a group's bundles by it
-// and labels them by the paper's code and name instead of the preset path. A scene not listed keeps the index's title.
+// The paper's tasks in the paper's own order, with its codes and names (Table I: TR1-TR4 TRACK, PL1-PL5 PLAN, FA1-FA6
+// FAST): the picker sorts a group's bundles by it and labels them by the paper's code and name instead of the preset path.
+// A scene not listed keeps the index's title.
 const PAPER_SCENES = [
-  ['papers/a11_teleport_grasp', 'A-1-1', 'Teleport grasp'],
-  ['papers/a12_moving_goal', 'A-1-2', 'Moving goal'],
-  ['papers/a21_moving_capture', 'A-2-1', 'Moving capture'],
-  ['papers/a22_slot_wall', 'A-2-2', 'Slot wall'],
-  ['papers/a22_pillar_reach', 'A-2-2', 'Pillar reach'],
-  ['papers/a22_wall_reroute', 'A-2-2', 'Wall reroute'],
-  ['papers/b1_window_crawl', 'B-1', 'Window crawl'],
-  ['papers/b2a_clear_goal', 'B-2a', 'Clear the goal'],
-  ['papers/b2b_clear_access', 'B-2b', 'Clear the access'],
-  ['papers/b3_pressure_plate', 'B-3', 'Pressure plate'],
-  ['papers/b4_gesture_gates', 'B-4', 'Gesture gates'],
-  ['papers/c1_conveyor_pick', 'C-1', 'Conveyor pick'],
-  ['papers/c2_ball_maze', 'C-2', 'Ball maze'],
-  ['papers/c3_balloon_keepup', 'C-3', 'Balloon keep-up'],
-  ['papers/c4_paddle_return', 'C-4', 'Paddle return'],
-  ['papers/c4_paddle_serve', 'C-4s', 'Paddle return, served'],
-  ['papers/c5_pan_toss', 'C-5', 'Pan toss'],
-  ['papers/c6_banana_swing', 'C-6', 'Banana swing'],
+  ['papers/a11_teleport_grasp', 'TR1', 'Teleporting target'],
+  ['papers/a12_moving_goal', 'TR2', 'Moving goal'],
+  ['papers/a21_moving_capture', 'TR3', 'Wandering target'],
+  ['papers/a22_slot_wall', 'TR4', 'Slot wall'],
+  ['papers/b1_window_crawl', 'PL1', 'Window and crawl'],
+  ['papers/b2a_clear_goal', 'PL2', 'Blocked goal'],
+  ['papers/b2b_clear_access', 'PL3', 'Blocked target'],
+  ['papers/b3_pressure_plate', 'PL4', 'Pressure plate'],
+  ['papers/b4_gesture_gates', 'PL5', 'Gesture gates'],
+  ['papers/c1_conveyor_pick', 'FA1', 'Conveyor pick'],
+  ['papers/c2_ball_maze', 'FA2', 'Ball maze'],
+  ['papers/c3_balloon_keepup', 'FA3', 'Balloon keep-up'],
+  ['papers/c4_paddle_return', 'FA4', 'Paddle return'],
+  ['papers/c5_pan_toss', 'FA5', 'Pan toss'],
+  ['papers/c6_banana_swing', 'FA6', 'Swinging banana'],
 ];
 const PAPER_RANK = new Map(PAPER_SCENES.map(([scene], i) => [scene, i]));
 
