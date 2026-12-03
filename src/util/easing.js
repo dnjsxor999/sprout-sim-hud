@@ -6,7 +6,7 @@ export const MORPH_MS = 1200;        // the ghost -> edited curve morph (slow en
 export const PULSE_MS = 1500;        // a pulse travelling its connector (long enough to follow it from block to block)
 export const PULSE_LINGER_MS = 1400; // a pulse's label stays this long after its dot arrived
 export const JEV_DWELL_MS = 900;     // a JEV step is shown at least this long (at 1x) before the next one of a burst
-export const BREATH_MS = 1600;       // the LLM thinking indicator
+export const BREATH_MS = 1600;       // the LA thinking indicator
 
 export const lerp = (a, b, t) => a + (b - a) * t;
 

@@ -5,7 +5,7 @@
 export const ACTORS = ['llm', 'jev', 'engine', 'memory', 'task', 'world', 'run', 'fail'];
 
 export const ACTOR_LABEL = {
-  llm: 'LLM',
+  llm: 'LA',
   jev: 'DM',
   engine: 'Engine',
   memory: 'Memory',

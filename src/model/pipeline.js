@@ -23,7 +23,7 @@ export const PULSES_MAX = 40;           // pulses kept for the panel to animate
 // a real-time motion is re-edited several times a second: its re-edits travel the JEV -> engine wire as the standard
 // engine's do, one pulse per this much of the recording (half a pulse's travel: a steady stream, not a blur)
 export const RT_PULSE_GAP_S = 0.75;
-export const TEXT_MAX = 400;            // characters of the LLM's last words
+export const TEXT_MAX = 400;            // characters of the LA's last words
 export const THINK_FEED_MIN_S = 2.0;    // a gap between a tool answer and the next call this long gets a feed line
 export const MARKS_MAX = 64;            // watch / re-edit marks kept on the phase bar
 export const STEPS_MAX = 8;             // JEV's steps kept for the current command (the panel shows the last five)
@@ -42,7 +42,7 @@ const GIST_PLACE = ['clearance_m', 'point', 'level', 'yaw_deg'];
 // a step is a sentence, so the card's abbreviated labels are spelled out where they would read as jargon
 const STEP_LABEL = { elev: 'elevation', clear: 'clearance' };
 // why a decision was taken again, by the change record's kind
-const CHANGE_WORDS = { collision: 'collision predicted', modify: 'the LLM modified it', watch: 'the watch asked' };
+const CHANGE_WORDS = { collision: 'collision predicted', modify: 'the LA modified it', watch: 'the watch asked' };
 // a scene change in words, by the engine's change kind: a pause's cause, a hold's, a re-edit's (H1, 2026-11-09)
 const KIND_WORDS = { moved: 'object moved', shape: 'shape changed', body: 'body moved', off_goal: 'off goal',
   pushed: 'object pushed', lost: 'object lost', stalled: 'hand stalled' };
@@ -78,7 +78,7 @@ const RT_MOMENTS = {
 // the states a later moment contradicts: the maze's ball `blocked` until it reaches the next cell (or the run resumes)
 const RT_ENDS = { cell: ['blocked'] };
 
-/** The LLM phase a starting tool call puts the planner in (section 8.3, "Phase rules"). */
+/** The LA phase a starting tool call puts the planner in (section 8.3, "Phase rules"). */
 export function phaseOfTool(tool) {
   if (PERCEIVE_TOOLS.has(tool)) return 'perceiving';
   if (tool === 'jev_query_options') return 'asking';
@@ -480,10 +480,10 @@ function changeDiff(change) {
 }
 
 /** The step a spliced decision makes: who changed it, how soon it ran in the motion, what changed ("watch changed the
- * decision → spliced in 0.59 s · elevation 30° → 45° · yaw 0° → 15°"; a jev_modify's reads "LLM changed the decision"). */
+ * decision → spliced in 0.59 s · elevation 30° → 45° · yaw 0° → 15°"; a jev_modify's reads "LA changed the decision"). */
 function spliceText(r) {
   const c = r.change;
-  const who = c.source === 'watch' ? 'watch' : c.source === 'modify' ? 'LLM' : null;
+  const who = c.source === 'watch' ? 'watch' : c.source === 'modify' ? 'LA' : null;
   const lat = num(r.splice_latency_s);
   const diff = changeDiff(c);
   return `${who ? `${who} changed the decision` : 'the decision changed'} → spliced${lat != null ? ` in ${lat.toFixed(2)} s` : ''}`
@@ -636,7 +636,7 @@ function decisionStep(s, d, prev, tw, t) {
     // a real-time motion decided again from a jev_modify's insight: the values it changed (the card takes them)
     const before = prev && prev.motion === d.motion ? prev : stepDecisionOf(j, d.motion);
     const diff = decisionDiff(before && before.decision, d.decision);
-    addStep(s, 'modify', `LLM changed the decision · ${diff || 'same values'}`, tw, t, 'warn', { decision: d });
+    addStep(s, 'modify', `LA changed the decision · ${diff || 'same values'}`, tw, t, 'warn', { decision: d });
     return;
   }
   if (d.kind === 'redecision') {
@@ -660,7 +660,7 @@ function decisionStep(s, d, prev, tw, t) {
 
 /**
  * A jev_modify on a running real-time motion (a new route for the maze's ball, a quicker pace from its insight): each
- * binding it changes is a step ("LLM changed the route → B2 … A5 (9)"), an insight alone one step too, and the LLM
+ * binding it changes is a step ("LA changed the route → B2 … A5 (9)"), an insight alone one step too, and the LA
  * block's command takes the new bindings and insight. The decision record that follows is a step of its own
  * (`decisionStep`). A modify of any other run is the engine's re-decision, as before.
  */
@@ -673,10 +673,10 @@ function modifyRunning(s, args, tw, t) {
   const asked = isObj(args.bindings) ? args.bindings : {};
   const changed = Object.entries(asked).filter(([k, v]) => v != null && JSON.stringify(before[k]) !== JSON.stringify(v));
   for (const [k, v] of changed) {
-    addStep(s, 'modify', `LLM changed ${k === 'path' ? 'the route' : `the ${k.replace(/_/g, ' ')}`} → ${shortBinding(v)}`, tw, t, 'warn');
+    addStep(s, 'modify', `LA changed ${k === 'path' ? 'the route' : `the ${k.replace(/_/g, ' ')}`} → ${shortBinding(v)}`, tw, t, 'warn');
   }
   const insight = typeof args.insight === 'string' && args.insight.trim() ? args.insight.trim() : null;
-  if (!changed.length && insight) addStep(s, 'modify', 'LLM gave the running motion an insight', tw, t, 'warn');
+  if (!changed.length && insight) addStep(s, 'modify', 'LA gave the running motion an insight', tw, t, 'warn');
   const next = { ...(prev || { motion: run.motion, allowed: [], wait: null }), motion: run.motion,
     bindings: { ...before, ...asked }, insight: insight ?? (prev ? prev.insight : null), modified: true, t_wall: tw };
   s.llm.choice = next;
@@ -1041,7 +1041,7 @@ function onEpisodeEnd(s, r, tw, t) {
 /**
  * A row that, once the episode has ended, only reports the shutdown: the engine and the scene winding down (traces,
  * events, a run's end as the server stops), a call cancelled or failing because the server stops, and the answer of the
- * LLM's last wait for a turn. They are no pipeline events of the episode (no state, no feed line, no tick); the LLM's
+ * LA's last wait for a turn. They are no pipeline events of the episode (no state, no feed line, no tick); the LA's
  * own words and calls after the verdict still are.
  */
 export function shutdownRow(row) {
@@ -1107,7 +1107,7 @@ function onCallStart(s, tool, args, call, tw, t) {
     pulse(s, 'memory', 'jev', 'candidates', tw);
   } else if (tool === 'jev_execute') {
     const c = parseChoice(args, tw);
-    // the menu the LLM chose from (if the motion is on it): an undecided candidate is one the insight has to settle
+    // the menu the LA chose from (if the motion is on it): an undecided candidate is one the insight has to settle
     const cand = j.menu && !j.menu.building ? j.menu.candidates.find((x) => x.motion === c.motion) : null;
     const undecided = !!cand && cand.feasible === false && cand.reason === 'undecided';
     s.llm.choice = c;
@@ -1120,7 +1120,7 @@ function onCallStart(s, tool, args, call, tw, t) {
     j.plan = null;
     j.plan_seq += 1;
     resetSteps(s, tw);
-    addStep(s, 'command', `LLM chose ${c.motion ?? 'a motion'}${c.insight ? ' · with an insight' : ''}`
+    addStep(s, 'command', `LA chose ${c.motion ?? 'a motion'}${c.insight ? ' · with an insight' : ''}`
       + `${undecided ? ' · undecided on the menu' : ''}`, tw, t);
     pulse(s, 'llm', 'jev', `chose ${c.motion ?? 'a motion'}${c.insight ? ' · insight' : ''}`, tw);
   } else if (tool === 'jev_modify') {
@@ -1195,7 +1195,7 @@ function onToolResult(s, r, tw, t) {
       const waited = num(res.waited_s);
       const run = s.engine.run;
       if (res.reason === 'progress' && !evs.length) {
-        // a looping real-time run reports how it goes every so often: a quiet line with its counts, and the LLM reads it
+        // a looping real-time run reports how it goes every so often: a quiet line with its counts, and the LA reads it
         phase = 'reading';
         const counts = run && !run.ended ? rtCountText(run) : '';
         feed(s, 'engine', `progress report${counts ? ` · ${counts}` : ''}`, tw, t);
@@ -1220,7 +1220,7 @@ function onToolResult(s, r, tw, t) {
     }
     case 'look_at':
     case 'set_head': {
-      // the head turned after the LLM's last image: what the inset shows is no longer what the camera sees
+      // the head turned after the LA's last image: what the inset shows is no longer what the camera sees
       headMoved(s, tw);
       if (res.success === false) {
         feed(s, 'llm', `${tool} failed${res.reason ? `: ${res.reason}` : ''}${res.message ? ` — ${short(res.message, 100)}` : ''}`, tw, t);
@@ -1660,7 +1660,7 @@ function onTrace(s, r, tw, t) {
         // a real-time run that resumes is no longer blocked (`by`: the target came back, or a jev_modify)
         if (r.rt === true && !(run.rt_over || []).includes('blocked')) run.rt_over = [...(run.rt_over || []), 'blocked'];
       }
-      const by = r.by === 'target_back' ? 'the target came back' : r.by === 'modify' ? 'after the LLM\'s modify' : null;
+      const by = r.by === 'target_back' ? 'the target came back' : r.by === 'modify' ? 'after the LA\'s modify' : null;
       feed(s, 'engine', `resumes ${r.motion ?? ''}${by ? ` (${by})` : r.why ? ` (${short(r.why, 60)})` : ''}`, tw, t);
       return;
     }

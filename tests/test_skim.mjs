@@ -2,8 +2,8 @@
 //
 //   node web/tests/test_skim.mjs
 //
-// On hand-made rows: which waits there are (the LLM's thinking gaps, DM building a menu), what keeps 1x inside them
-// (a running motion, DM's edits, watch checks and re-decisions, the LLM's words, events, the robot moving, the intro,
+// On hand-made rows: which waits there are (the LA's thinking gaps, DM building a menu), what keeps 1x inside them
+// (a running motion, DM's edits, watch checks and re-decisions, the LA's words, events, the robot moving, the intro,
 // an episode's keep ranges), the length rules (short thoughts never skim), the lead and tail at 1x, the factor (a moving
 // world is skimmed gently in the real-time scenes), and the clock that integrates the rate. On the shipped bundles
 // (web/episodes, when present): every skimmed core is clear of every run, every record of DM's work but a menu's
@@ -106,7 +106,7 @@ test('nothing skims while a motion runs (its plan .. its run end), even with no 
   for (const s of spans) assert.ok(s.ca >= 35, `a core ${s.ca}..${s.cb} inside the run`);
 });
 
-test('the LLM\'s words keep 1x for their reading time; a short thought never skims', () => {
+test('the LA\'s words keep 1x for their reading time; a short thought never skims', () => {
   const words = { kind: 'player/text', text: 'x'.repeat(90), at: 20 };   // 90 characters: 6 s to read
   const tl = timeline({ kind: 'player/system', at: 0 }, call('detect_objects', 0.5, 1), words, call('look_at', 40, 41),
     call('detect_objects', 47, 47.5), call('jev_execute', 54, 55));

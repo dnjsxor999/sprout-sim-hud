@@ -36,7 +36,7 @@ export function createFeed(root, handlers = {}) {
     }));
   // the skim toggle: on, the long waits play faster (model/skim.js); it glows while the playhead is in one
   const skimBtn = h('button', { class: 'skim-btn', type: 'button', 'aria-pressed': 'true',
-    title: 'Fast-forward the long waits: the LLM thinking, DM building the menu (s)' },
+    title: 'Fast-forward the long waits: the LA thinking, DM building the menu (s)' },
   s('svg', { class: 'skim-glyph', viewBox: '0 0 22 12', 'aria-hidden': 'true' },
     s('path', { d: 'M1 1.2l8.5 4.8L1 10.8z' }), s('path', { d: 'M11.5 1.2l8.5 4.8-8.5 4.8z' })),
   h('span', { class: 'skim-label mono' }, 'skim waits'));

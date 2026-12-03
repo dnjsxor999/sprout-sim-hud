@@ -1,7 +1,7 @@
 # The pipeline HUD (`web/`)
 
 A static web page that shows the motion-based agentic control pipeline while it works, next to a 3-D mirror of the
-MuJoCo simulation: the LLM decides what to do with a memory of motions, DM (the page's name for JEV) decides how and
+MuJoCo simulation: the LA decides what to do with a memory of motions, DM (the page's name for JEV) decides how and
 edits each motion to the scene, the engine runs the motion and watches it, and the motion memory grows with every
 success that is kept. The page replays recorded
 episodes and follows a running simulator live; both deliver the same records, so they look the same. The design and
@@ -10,18 +10,18 @@ the record formats are described in [docs/design/WEB_HUD.md](../docs/design/WEB_
 ## What the page shows
 
 ```
- World (3-D mirror, draggable objects)  │  LLM · Decides what       looks, thinks, chooses a motion + insight
+ World (3-D mirror, draggable objects)  │  LA · Decides what       looks, thinks, chooses a motion + insight
                                         │  DM · Decides how         the menu, the decision chain, refusals, the edit, the watch
                                         │  Engine · Execute         the running motion, its phase, the outcome
  Motion memory: hand · gaze · base · root (a kept success hangs under the motion it came from)
  Time bar (replay controls or LIVE), the task's progress, outcome, and the event feed
 ```
 
-* **LLM · Decides what** lights up while the model perceives, thinks (with the seconds), asks for a menu or chooses. It shows
+* **LA · Decides what** lights up while the model perceives, thinks (with the seconds), asks for a menu or chooses. It shows
   the last image it looked at (with the objects it detected), its last words, and its choice: the motion, what it is
   bound to and the one-line insight.
 * **DM · Decides how** shows the menu while it is built (every candidate decided for the current scene), which
-  motions fit, the one the LLM chose, the decision (grasp face, pinch, pad height, elevation, yaw, lift, speed, each
+  motions fit, the one the LA chose, the decision (grasp face, pinch, pad height, elevation, yaw, lift, speed, each
   with the decider's confidence), a refusal with its reason, and the edit (the motion as authored, dashed, and as
   edited to the scene).
 * **Engine · Execute** shows the running motion, its channel and the robot's control mode, the phase, a pause when
@@ -30,13 +30,13 @@ the record formats are described in [docs/design/WEB_HUD.md](../docs/design/WEB_
   re-decisions, edits and refusals of the current command, revealed one step at a time so a burst can be followed.
 * **Re-edits and the watch.** A follow of a moved object is a step (`object moved 3.9 cm → re-edited at phase 0.25`)
   and a teal diamond on the phase bar. A changed decision spliced into the running motion is a step of its own (`watch
-  changed the decision → spliced in 0.59 s · elevation 30° → 45° · yaw 0° → 15°`; `LLM changed the decision` for a
+  changed the decision → spliced in 0.59 s · elevation 30° → 45° · yaw 0° → 15°`; `LA changed the decision` for a
   `jev_modify`) and a ring on the phase bar, and the decision card takes its values; the header counts `re-edited ×N`
   (follows) and `spliced ×N` apart. The watch line gives each check's verdict: `decision stands`, `→ spliced in 0.59 s`,
   `change refused (out of reach)`, `budget spent`, `held`, `not applied (the grasp had begun)`. When the engine asks the
   decider itself, the arm may stand until the answer lands: the engine reads `held · asking the decider (object
   moved)`, the watch `resting`, and the step then reads `re-decided in 2.4 s · held 2.8 s → re-edited` (or `→ paused`,
-  `→ the decision stands`). A pause names its cause (`Paused: object moved · the LLM decides`), and a hand run's outcome
+  `→ the decision stands`). A pause names its cause (`Paused: object moved · the LA decides`), and a hand run's outcome
   ends with its counts (`· 7 re-edits (6 follow · 1 decision) · watch 4 checks, 1 change`).
 * The **connectors** carry the messages: a dot travels from the sender to the receiver (intent, menu, the chosen
   motion, the edited motion, success / fail / scene changed, candidates, "kept as ...").
@@ -90,8 +90,8 @@ the record formats are described in [docs/design/WEB_HUD.md](../docs/design/WEB_
   A looping
   run's phase bar shows the phase within the current cycle (`↻42%`). A two-handed motion draws both arms' paths. A pause
   gives the behaviour's own words (`The ball rests in cell B2 and cannot go on to A2 ...`); a `jev_modify` that answers
-  it is a step of its own (`LLM changed the route → B2 … A5 (9)`, `LLM changed the decision · pace normal → fast`) and
-  the LLM block shows the new bindings and insight. A looping run's periodic report is one quiet line (`progress report
+  it is a step of its own (`LA changed the route → B2 … A5 (9)`, `LA changed the decision · pace normal → fast`) and
+  the LA block shows the new bindings and insight. A looping run's periodic report is one quiet line (`progress report
   · strokes 6`), and a run still going at the verdict reads `Ended with the episode · success`; what the runner's
   shutdown leaves after the verdict is not shown.
 
@@ -148,7 +148,7 @@ Start the simulator with the web bridge, `sprout-sim run --web` (plus the usual 
 finds the bridge's `/api/scene` on its own origin), and streams the run over `ws://127.0.0.1:8766/ws`. A copy of the
 page served elsewhere (the GitHub Pages site, `npm run serve`) connects with **Connect** in the header or
 `?ws=ws://127.0.0.1:8766/ws`. In a live run you can drag an object on the table: the
-simulator moves it, and the page shows how the engine's watch and the LLM react. The engine records its own question
+simulator moves it, and the page shows how the engine's watch and the LA react. The engine records its own question
 to the decider only when the answer lands, so a live run shows the landed re-decision but not the hold before it (a
 replay shows both).
 
@@ -175,13 +175,13 @@ Keyboard: <kbd>space</kbd> play / pause, <kbd>←</kbd> <kbd>→</kbd> seek 5 s,
 
 ## Skimming the long waits
 
-A recorded episode spends much of its time waiting for a model: the LLM thinking between two calls, and DM building
+A recorded episode spends much of its time waiting for a model: the LA thinking between two calls, and DM building
 the menu of a question while the robot stands. A replay plays the middle of such a wait faster (6×, a long one up to
 10×) and everything else at the recorded pace: a running motion and everything DM does while it runs (its edits,
-re-edits, watch checks and re-decisions, the real-time lane), the LLM's words (for their reading time), every event, the
+re-edits, watch checks and re-decisions, the real-time lane), the LA's words (for their reading time), every event, the
 robot moving, a sudden move of the world, and the first seconds of an episode. A wait's first and last 1.5 s also play at
 1×, and many short thoughts in a row never skim. In the real-time scenes (C-1 .. C-6) a wait in which the world moves
-plays at 2.5×. While the replay skims, a badge over the world says so (`▶▶ 6× LLM thinking`, `▶▶ 6× DM building the
+plays at 2.5×. While the replay skims, a badge over the world says so (`▶▶ 6× LA thinking`, `▶▶ 6× DM building the
 menu`) and the skimmed stretches are hatched on the time bar; the clock keeps the recording's own times, and the page's
 animations keep their own pace. **▶▶ skim waits** in the bar (or <kbd>s</kbd>, or `?skim=0`) turns it off.
 `episodes/skim.json` may set a scene family's or an episode's own values (ranges that always play at 1×, factors, the

@@ -1,15 +1,15 @@
 // Skimming the long waits of a replay (docs/design/WEB_HUD.md section 8.6). A recorded episode spends much of its time
-// waiting for a model: the LLM thinking between two calls, and DM building the menu of a question (it decides every
+// waiting for a model: the LA thinking between two calls, and DM building the menu of a question (it decides every
 // candidate motion in turn while the robot stands). The replay plays the middle of such a wait faster, and everything a
 // visitor should watch at the speed it happened.
 //
 // A stretch is skimmed only when all of these hold:
-//   * it lies inside one wait: an LLM thinking gap (a call's answer .. the next call) or a menu build (the call
+//   * it lies inside one wait: an LA thinking gap (a call's answer .. the next call) or a menu build (the call
 //     `jev_query_options` .. its answer); many short thoughts in a row are never joined into one long one;
 //   * the robot stands: its joints and base move less than the thresholds (measured on the bundle's own frames);
 //   * no motion runs: DM's edits, re-edits, watch checks, re-decisions and the real-time lane always play at 1x
 //     (a motion runs from its plan to its run end, and every such record keeps a 1x window around it);
-//   * nothing to read or see lands: the LLM's words (a reading time by their length), an engine or task event, a
+//   * nothing to read or see lands: the LA's words (a reading time by their length), an engine or task event, a
 //     gate, a scene machine's event, a sudden move of the world (an object jumping, tipping over or falling);
 //   * the episode's first seconds have passed (its scene is shown at 1x first), and the episode's own `keep` ranges
 //     (episodes/skim.json) do not cover it.
@@ -24,7 +24,7 @@
 import { isObj, num, clamp } from '../util/format.js';
 
 export const SKIM_DEFAULTS = Object.freeze({
-  minWaitS: Object.freeze({ llm: 8, dm: 6 }),  // a wait's piece skims only from this long (the LLM's short thoughts never)
+  minWaitS: Object.freeze({ llm: 8, dm: 6 }),  // a wait's piece skims only from this long (the LA's short thoughts never)
   leadS: 1.5,             // the first seconds of a piece at 1x: what started the wait
   tailS: 1.5,             // its last seconds at 1x: the answer arriving
   minCoreS: 2.5,          // a core shorter than this is not worth a change of pace

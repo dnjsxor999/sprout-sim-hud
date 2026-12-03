@@ -1,4 +1,4 @@
-// The pipeline panel: three stacked blocks (LLM · Decides what, DM · Decides how, Engine · Execute) and the
+// The pipeline panel: three stacked blocks (LA · Decides what, DM · Decides how, Engine · Execute) and the
 // connectors between them and to the world (the 3-D view) and the motion memory (docs/design/WEB_HUD.md sections 2,
 // 8.1 and 11). Everything is drawn from the reducer's state; the only state kept here is what the DOM already shows
 // (so unchanged parts are not touched), which pulses were already animated, and how far JEV's steps are revealed:
@@ -17,7 +17,7 @@ import { createScoreBlock } from './score.js';
 const PULSE_FRESH_S = 3;       // pulses older than this at the playback clock (after a seek) are not animated
 const PULSES_LIVE_MAX = 8;     // pulses animating at once (a fast-forward does not flood the wires)
 const DETECT_IMAGE_S = 5;      // detections this close to the camera image are drawn on it
-// chip rows the menu may take: all the room while JEV builds it, less once the LLM chose and a decision card shows
+// chip rows the menu may take: all the room while JEV builds it, less once the LA chose and a decision card shows
 const MENU_ROWS_BUILDING = 3;
 const MENU_ROWS_CHOOSING = 2;
 const MENU_ROWS_DECIDED = 1;
@@ -105,10 +105,10 @@ function blockShell(actor, title, sub) {
 }
 
 function buildLlm() {
-  const b = blockShell('llm', 'LLM', 'Decides what');
+  const b = blockShell('llm', 'LA', 'Decides what');
   b.append(h('div', { class: 'llm-body' },
     h('figure', { class: 'cam', hidden: true },
-      h('img', { alt: 'The head-camera image the LLM looked at last', decoding: 'async' }),
+      h('img', { alt: 'The head-camera image the LA looked at last', decoding: 'async' }),
       s('svg', { class: 'boxes', preserveAspectRatio: 'none', 'aria-hidden': 'true' }),
       h('figcaption', { class: 'mono' },
         h('span', { class: 'age' }),
@@ -250,7 +250,7 @@ function jevStatus(st, pv) {
   const run = handedRun(st);
   if (run) return `${HANDED_VERB[run.channel] || 'Planned'} ${run.motion} · handed to the engine`;
   if (j.menu && j.menu.candidates.length) return sentence(menuSummary(j.menu));
-  return 'Waiting for the LLM';
+  return 'Waiting for the LA';
 }
 
 function jevTag(st, pv) {
@@ -295,7 +295,7 @@ export function runCountsText(c) {
   return parts.map((p) => ` · ${p}`).join('');
 }
 
-/** The engine's status line. A pause names its cause and who decides now ("Paused: object moved · the LLM decides");
+/** The engine's status line. A pause names its cause and who decides now ("Paused: object moved · the LA decides");
  * after a hand run the outcome carries the run's counts. */
 export function engineStatus(st) {
   const e = st.engine;
@@ -305,7 +305,7 @@ export function engineStatus(st) {
   if (r.paused) {
     const p = r.pause || {};
     const why = deciderWords(p.decider);
-    return `Paused: ${changeWords(p.change)}${why ? ` · ${why}` : ''} · the LLM decides`;
+    return `Paused: ${changeWords(p.change)}${why ? ` · ${why}` : ''} · the LA decides`;
   }
   if (!r.ended && r.outcome == null) return `Running ${r.motion}`;
   // a run still going when the episode ended (a looping real-time motion) ended with it
@@ -425,7 +425,7 @@ export function createPanel(root, { stage, viewport, memory, score: scoreOpts = 
     quiet: true,   // the first render (and the first after a reset) shows the state as it is, without entry animations
   };
 
-  // ---- LLM ------------------------------------------------------------------------------------------------------------------
+  // ---- LA ------------------------------------------------------------------------------------------------------------------
   function renderLlm(st, ctx) {
     const l = st.llm;
     setClass(llm, 'busy', ['perceiving', 'thinking', 'deciding', 'acting', 'reading'].includes(l.phase));
@@ -435,8 +435,8 @@ export function createPanel(root, { stage, viewport, memory, score: scoreOpts = 
     setHidden(el(llm, '.think'), !thinking);
     if (thinking) setText(el(llm, '.secs'), `${num(l.thinking_s, 0).toFixed(1)} s`);
 
-    // the camera inset: the last image the LLM asked for, with the boxes it detected in it; once the head has moved
-    // after it the image is greyed out and says so (the LLM may still be reasoning from it)
+    // the camera inset: the last image the LA asked for, with the boxes it detected in it; once the head has moved
+    // after it the image is greyed out and says so (the LA may still be reasoning from it)
     const cam = el(llm, '.cam');
     if (l.image && l.image.b64 !== view.imageB64) {
       view.imageB64 = l.image.b64;
@@ -447,7 +447,7 @@ export function createPanel(root, { stage, viewport, memory, score: scoreOpts = 
     if (l.image) {
       const age = ctx.t_wall != null ? Math.max(0, ctx.t_wall - l.image.t_wall) : null;
       // the age keeps together (no-break spaces): a narrow inset wraps the caption before it, not inside it
-      setText(el(cam, '.age'), `LLM's last image${age != null ? ` · ${age < 1 ? 'now' : `${Math.round(age)}\u00a0s\u00a0ago`}` : ''}`);
+      setText(el(cam, '.age'), `LA's last image${age != null ? ` · ${age < 1 ? 'now' : `${Math.round(age)}\u00a0s\u00a0ago`}` : ''}`);
       setClass(cam, 'stale', !!l.image.stale);
       setHidden(el(cam, '.moved'), !l.image.stale);
       renderBoxes(el(cam, '.boxes'), l.image, l.detect);
@@ -584,7 +584,7 @@ export function createPanel(root, { stage, viewport, memory, score: scoreOpts = 
   function chipFor(c, i, stagger) {
     const chip = h('span', { class: 'chip mono', 'data-motion': c.motion, style: { '--i': String(i) } }, c.motion);
     if (stagger) {
-      // the entry plays once; without removing the class a later animation (the LLM considering) would restart it
+      // the entry plays once; without removing the class a later animation (the LA considering) would restart it
       chip.classList.add('enter');
       chip.addEventListener('animationend', () => chip.classList.remove('enter'), { once: true });
     }
@@ -630,7 +630,7 @@ export function createPanel(root, { stage, viewport, memory, score: scoreOpts = 
       changed = true;
     }
 
-    // chip states: fit / undecided / no fit / pending; after the LLM chose: the chosen one rises, the rest dims
+    // chip states: fit / undecided / no fit / pending; after the LA chose: the chosen one rises, the rest dims
     const c = st.llm.choice;
     const chosen = c && (c.t_wall ?? 0) >= (m.t_wall ?? 0) ? c.motion : null;
     const allowed = chosen && c ? c.allowed : [];
@@ -1100,9 +1100,9 @@ export function createPanel(root, { stage, viewport, memory, score: scoreOpts = 
 }
 
 // ---- connectors ------------------------------------------------------------------------------------------------------------------
-// The wires mirror the diagram of section 2: a spine down the panel (LLM -> JEV -> Engine -> Memory), a return loop
-// on the left (Engine -> LLM: success, fail, scene changed), a feed on the right (Memory -> JEV: candidates) and the
-// camera image from the world into the LLM. A pulse is a dot with a short trail travelling its wire in the sender's
+// The wires mirror the diagram of section 2: a spine down the panel (LA -> JEV -> Engine -> Memory), a return loop
+// on the left (Engine -> LA: success, fail, scene changed), a feed on the right (Memory -> JEV: candidates) and the
+// camera image from the world into the LA. A pulse is a dot with a short trail travelling its wire in the sender's
 // colour, its label readable from the start and lingering after the arrival; the wire brightens while a pulse travels
 // it, and the receiving block glows once when the pulse arrives (section 11.3).
 const ROUTES = {

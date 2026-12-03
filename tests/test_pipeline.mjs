@@ -135,7 +135,7 @@ test('while JEV builds the menu, every candidate it decides is folded into the m
   assert.ok(s.pulses.some((p) => p.from === 'memory' && p.to === 'jev'));
 });
 
-// ---- the LLM's choice and JEV's decision ---------------------------------------------------------------------------------
+// ---- the LA's choice and JEV's decision ---------------------------------------------------------------------------------
 test('the jev_execute of reach_side_right records the choice with its insight', () => {
   const [s] = reduceUntil((r) => isStart('jev_execute')(r) && r.arguments?.motion?.anchor === 'reach_side_right');
   const c = s.llm.choice;
@@ -165,7 +165,7 @@ test('a decision trace with context execute fills the decision card', () => {
   assert.ok(d.decision.min_confidence < 0.05);
 });
 
-test('JEV refuses the first reach (undecided) and tells the LLM', () => {
+test('JEV refuses the first reach (undecided) and tells the LA', () => {
   const [s] = reduceUntil((r) => r.kind === 'research/jev_event' && r.event === 'fail');
   assert.equal(s.jev.refusal.reason, 'undecided');
   assert.equal(s.jev.refusal.motion, 'reach_side_right');
@@ -203,7 +203,7 @@ test('the first reach_side_right execute: command, decision, fallbacks, three re
     ['command', 'decision', 'fallback', 'fallback', 'redecision', 'redecision', 'redecision', 'refusal']);
   assert.equal(s.jev.steps_total, 8);
   assert.equal(s.jev.steps_cmd_t_wall, ROWS[k].t_wall);
-  assert.equal(steps[0].text, 'LLM chose reach_side_right · with an insight · undecided on the menu');
+  assert.equal(steps[0].text, 'LA chose reach_side_right · with an insight · undecided on the menu');
   assert.match(steps[1].text, /^decided · side grasp · pad 4\.4 cm · elevation 30° · yaw 0° · conf 0\.01$/);
   assert.equal(steps[2].text, 'fell back to right_reach · decided conf 0.01');
   assert.equal(steps[3].text, 'fell back to reach_top_right · decided conf 1.00');
@@ -253,7 +253,7 @@ test('re-edits, mid-run runs and watch interventions are steps; the list keeps t
   reduce(s, { kind: 'research/jev_trace', trace_kind: 'watch', t: 4, t_wall: 103, motion: 'reach_side_right',
     entry: { phase: 0.5, p: 0.02, intervene: false, why: 'p=0.02 below 0.50: carry on' } });
   assert.deepEqual(s.jev.steps.map((x) => [x.kind, x.text, x.tone]), [
-    ['command', 'LLM chose reach_side_right', null],
+    ['command', 'LA chose reach_side_right', null],
     ['plan', 'edited to the scene · D 0.08 · 9.9 s → handed to the engine', 'ok'],
     ['reedit', 'object moved 4.8 cm → re-edited at phase 0.31', 'warn'],
     ['chain', 're-decided mid-run → run 2 from phase 0.42', 'warn'],
@@ -272,7 +272,7 @@ test('re-edits, mid-run runs and watch interventions are steps; the list keeps t
 });
 
 // ---- the camera image (section 11.5) ---------------------------------------------------------------------------------------
-test('the LLM image goes stale when the head moves after it and fresh with the next image', () => {
+test('the LA image goes stale when the head moves after it and fresh with the next image', () => {
   const firstImage = (r) => isResult('get_camera_image')(r) && r.result?._png?.b64;
   const [s] = reduceUntil(firstImage);
   assert.equal(s.llm.image.stale, false);
@@ -350,13 +350,13 @@ test('the watch line counts the watch judgements of the running motion', () => {
   assert.ok(Math.abs(s.engine.run.phase - 0.4593) < 1e-3);
 });
 
-test('task/episode_end sets the outcome to success and the LLM to done', () => {
+test('task/episode_end sets the outcome to success and the LA to done', () => {
   const [s] = reduceUntil((r) => r.kind === 'task/episode_end');
   assert.equal(s.episode.outcome, 'success');
   assert.equal(s.episode.message, 'all predicates hold');
   assert.deepEqual(s.episode.predicates, { in_region: true, at_rest: true, on_surface: true, released: true });
   assert.equal(s.llm.phase, 'done');
-  // a tool answer after the end keeps the LLM done
+  // a tool answer after the end keeps the LA done
   for (const r of ROWS.slice(ROWS.findIndex((r) => r.kind === 'task/episode_end') + 1)) reduce(s, r);
   assert.equal(s.llm.phase, 'done');
   assert.deepEqual(s.memory.added, ['reach_side_right_acc01', 'carry_right_across_acc01']);
@@ -507,9 +507,9 @@ if (real) {
     const plans = seen.filter((x) => x.kind === 'plan').map((x) => x.text);
     assert.ok(plans.some((t) => t.startsWith('edited to the scene · D 0.08 · 6.2 s')), plans.join(' | '));
     assert.ok(plans.includes('aimed look_down → handed to the engine'), plans.join(' | '));
-    const cmd = seen.filter((x) => x.kind === 'command' && x.text.startsWith('LLM chose right_reach'));
+    const cmd = seen.filter((x) => x.kind === 'command' && x.text.startsWith('LA chose right_reach'));
     assert.ok(cmd.length >= 1);
-    for (const x of cmd) assert.match(x.text, /^LLM chose right_reach · with an insight/);
+    for (const x of cmd) assert.match(x.text, /^LA chose right_reach · with an insight/);
     assert.ok(seen.some((x) => x.kind === 'refusal' && x.text === 'refused · collision_predicted · the head is turned into the arm\'s way'));
     assert.ok(s.pulses.some((p) => p.from === 'llm' && p.to === 'jev' && p.label === 'chose right_reach · insight'));
     const [again] = reduceReal();
@@ -573,7 +573,7 @@ test('a spliced decision is its own step and mark, the card takes its values, an
   assert.ok(s.pulses.some((p) => p.from === 'jev' && p.to === 'engine' && p.label === 'spliced'));
 });
 
-test('a jev_modify splice names the LLM, body and close-gate re-edits are named, and only follows count as re-edited', () => {
+test('a jev_modify splice names the LA, body and close-gate re-edits are named, and only follows count as re-edited', () => {
   const s = runningReach('carry_left_forward');
   const m = 'carry_left_forward';
   reduce(s, trace('reedit', { t: 12, t_wall: 1002, motion: m, installed: true, new_decision: true, phase: 0.7061, entry_s: 0.4133,
@@ -588,7 +588,7 @@ test('a jev_modify splice names the LLM, body and close-gate re-edits are named,
   reduce(s, trace('reedit', { t: 15, t_wall: 1005, motion: m, installed: true, new_decision: true, phase: 0.92,
     change: { kind: 'decision', source: 'watch', from: { close: 'between_pads' }, to: { close: 'near' } } }));
   assert.deepEqual(s.jev.steps.slice(-4).map((x) => x.text), [
-    'LLM changed the decision → spliced in 0.21 s · clearance 4.0 cm → 1.0 cm · nearest → centre',
+    'LA changed the decision → spliced in 0.21 s · clearance 4.0 cm → 1.0 cm · nearest → centre',
     'body moved → re-edited',
     'off goal → re-edited',
     'watch changed the decision → spliced · close between pads → near',
@@ -698,7 +698,7 @@ test('a landed re-decision tells how it ended: paused, the decision stands, play
     { kind: 'research/jev_event', event: 'scene_changed', object: 'obj:target', displacement_m: 0.5, paused: true, change: 'moved',
       diagnostics: { reason: 'collision_predicted' } }]);
   assert.equal(last(paused), 're-decided in 1.9 s · held 2.4 s → paused');
-  assert.equal(engineStatus(paused), 'Paused: object moved · the LLM decides');
+  assert.equal(engineStatus(paused), 'Paused: object moved · the LA decides');
   const stands = land(2.4, [trace('reedit', { installed: true, new_decision: false, phase: 0.2, entry_s: 0.2 })]);
   assert.equal(last(stands), 're-decided in 1.9 s · held 2.4 s → the decision stands');
   const playedOn = land(0, [trace('reedit', { installed: true, new_decision: true, phase: 0.3, entry_s: 0.28 })], {}, 12.8);
@@ -736,13 +736,13 @@ test('a pause names its cause and who decides now, and why no decider was asked 
       displacement_m: 0.05, paused: true, change, diagnostics });
     return engineStatus(s);
   };
-  assert.equal(pause('moved'), 'Paused: object moved · the LLM decides');
+  assert.equal(pause('moved'), 'Paused: object moved · the LA decides');
   assert.equal(pause('moved', { decider: 'not asked: the grasp stage had begun', reason: 'out_of_reach' }),
-    'Paused: object moved · no re-decision (the grasp had begun) · the LLM decides');
-  assert.equal(pause('shape', { decider: 'no answer' }), 'Paused: shape changed · the decider gave no answer · the LLM decides');
-  assert.equal(pause('body'), 'Paused: body moved · the LLM decides');
-  assert.equal(pause('off_goal'), 'Paused: off goal · the LLM decides');
-  assert.equal(pause(undefined), 'Paused: the scene changed · the LLM decides', 'a recording without the change kind');
+    'Paused: object moved · no re-decision (the grasp had begun) · the LA decides');
+  assert.equal(pause('shape', { decider: 'no answer' }), 'Paused: shape changed · the decider gave no answer · the LA decides');
+  assert.equal(pause('body'), 'Paused: body moved · the LA decides');
+  assert.equal(pause('off_goal'), 'Paused: off goal · the LA decides');
+  assert.equal(pause(undefined), 'Paused: the scene changed · the LA decides', 'a recording without the change kind');
   assert.equal(changeWords('pushed'), 'object pushed');
 });
 
@@ -810,7 +810,7 @@ if (rows002) {
       're-decided in 2.9 s · held 3.8 s → paused',
       're-decided in 2.4 s · held 2.8 s → re-edited',
     ]);
-    assert.ok(statuses.includes('Paused: object moved · the LLM decides'), statuses.join(' | '));
+    assert.ok(statuses.includes('Paused: object moved · the LA decides'), statuses.join(' | '));
     assert.ok(statuses.includes('reach_side_right succeeded in 52.0 s · 6 re-edits (2 follow · 2 off goal · 1 decision) · watch 15 checks, '
       + '1 change · asked the decider 1×, held 2.8 s'), statuses.join(' | '));
     // inside the first hold: the bar stands at the phase it asked at, the watch rests
@@ -831,8 +831,8 @@ const rows016 = sweepRows(ID016, path.join(HERE, '..', '..', 'logs', 'sweeps', '
 if (rows016) {
   test('run 016: a pause in the grasp stage says no decider was asked; body and close-gate re-edits are named', () => {
     const { seen, statuses } = replayRows(rows016);
-    assert.ok(statuses.includes('Paused: object moved · no re-decision (the grasp had begun) · the LLM decides'), statuses.join(' | '));
-    assert.ok(statuses.includes('Paused: body moved · the LLM decides'), statuses.join(' | '));
+    assert.ok(statuses.includes('Paused: object moved · no re-decision (the grasp had begun) · the LA decides'), statuses.join(' | '));
+    assert.ok(statuses.includes('Paused: body moved · the LA decides'), statuses.join(' | '));
     assert.ok(seen.some((x) => x.text === 'body moved → re-edited'));
     assert.ok(seen.some((x) => x.text === 'off goal → re-edited'));
     assert.ok(statuses.includes('right_reach failed: stop · 4 re-edits (1 body · 2 off goal) · watch 6 checks, 0 changes'), statuses.join(' | '));
@@ -1077,7 +1077,7 @@ test('the real-time lane: a loop from the execute\'s answer, its key moments on 
 });
 
 /** C-2 seed 9002, 243.9 .. 263.2 s: the tilt starts on a wrong route (both hands: the right hand's curves under `second`),
- * the ball is blocked at B2 and the run pauses with its advice, the LLM answers with a jev_modify (a new route, a quicker
+ * the ball is blocked at B2 and the run pauses with its advice, the LA answers with a jev_modify (a new route, a quicker
  * pace from its insight) and the run resumes (the arrays cut to their ends). */
 const C2_MODIFY = [
   {"t_wall": 1794626797.551, "t": 244.44, "kind": "reasoning/tool_status", "call_id": "4f68ee", "tool_id": "jev_execute", "state": "starting", "arguments": {"motion": {"anchor": "tilt_tray_both", "allowed": []}, "insight": "Gentle tilts; let the ball settle in each cell before the next.", "bindings": {"hands": "obj:maze", "ball": "obj:ball", "path": "A1 B1 B2 A2 A3 A4 A5"}}},
@@ -1119,7 +1119,7 @@ test('C-2 rows: the blocked pause says what happened, the jev_modify is its step
   assert.equal(run.arm, 'both');
   assert.equal(s.jev.plan.second.arm, 'right', 'the plan carries the right hand\'s curves');
   upTo((r) => r.event === 'scene_changed');
-  assert.equal(engineStatus(s), 'Paused: blocked · the LLM decides');
+  assert.equal(engineStatus(s), 'Paused: blocked · the LA decides');
   assert.equal(run.pause.text, 'The ball rests in cell B2 and cannot go on to A2, the cell the route asks next (a wall may stand '
     + 'between them); the board is held level.', 'the advice\'s first sentence, not "obj:ball moved 0.0 cm"');
   assert.match(run.pause.full, /Read the maze again/);
@@ -1128,17 +1128,17 @@ test('C-2 rows: the blocked pause says what happened, the jev_modify is its step
   assert.equal(rtCountText(run), 'cells 2 · blocked');
   upTo((r) => r.tool_id === 'jev_wait_turn');
   upTo((r) => r.tool_id === 'jev_modify' && r.state === 'starting');
-  assert.equal(steps[steps.length - 1], 'LLM changed the route → B2 … A5 (9)');
-  assert.equal(s.llm.choice.bindings.path, 'B2 C2 C3 C4 D4 D5 C5 B5 A5', 'the LLM block shows the modify\'s bindings');
+  assert.equal(steps[steps.length - 1], 'LA changed the route → B2 … A5 (9)');
+  assert.equal(s.llm.choice.bindings.path, 'B2 C2 C3 C4 D4 D5 C5 B5 A5', 'the LA block shows the modify\'s bindings');
   assert.equal(s.llm.choice.insight, 'Quicker pace, firmer tilts; time is short.');
   assert.equal(s.llm.choice.modified, true);
   upTo((r) => r.trace_kind === 'decision' && r.context === 'modify');
-  assert.equal(steps[steps.length - 1], 'LLM changed the decision · tilt gentle → normal · pace normal → fast · settle each cell → flow');
+  assert.equal(steps[steps.length - 1], 'LA changed the decision · tilt gentle → normal · pace normal → fast · settle each cell → flow');
   assert.equal(s.jev.decision.decision.pace, 'fast', 'the card takes the changed decision');
   upTo((r) => r.trace_kind === 'resume');
   assert.equal(engineStatus(s), 'Running tilt_tray_both');
   assert.equal(rtCountText(run), 'cells 2', 'blocked ends with the resume');
-  assert.equal(s.feed[s.feed.length - 1].text, 'resumes tilt_tray_both (after the LLM\'s modify)');
+  assert.equal(s.feed[s.feed.length - 1].text, 'resumes tilt_tray_both (after the LA\'s modify)');
   upTo((r) => r.tool_id === 'jev_modify' && r.result);
   assert.equal(s.jev.busy, null, 'JEV watches the run again');
   upTo((r) => r.trace_kind === 'rt' && r.cell === 'C2');
@@ -1183,7 +1183,7 @@ test('C-4 rows: a progress turn is a quiet line, and a run still going at the ve
   const s = initialState();
   reduce(s, { ...rtPlan(30, 1794626468, false), motion: 'paddle_forehand_right', arm: 'right', loop: true, track: 'hands' });
   for (const r of C4_END.slice(0, 4)) reduce(s, r);
-  assert.equal(s.llm.phase, 'reading', 'the LLM reads a progress report, it is not asked to decide');
+  assert.equal(s.llm.phase, 'reading', 'the LA reads a progress report, it is not asked to decide');
   assert.equal(s.feed[s.feed.length - 1].text, 'progress report · strokes 1');
   assert.equal(s.feed[s.feed.length - 1].tone, null);
   assert.equal(engineStatus(s), 'Running paddle_forehand_right');
@@ -1432,8 +1432,8 @@ test('C-1 rows: a gaze track that joined the hands\' run keeps the run and its p
   assert.equal(s.jev.plan.motion, 'snatch_side_left', 'the overlays keep the hands\' plan the gaze command had cleared');
   assert.equal(s.jev.plan.channel, 'hand');
   assert.deepEqual(steps.map((x) => x.text), [
-    'LLM chose snatch_side_left · with an insight', 'decided · conf 1.00', 'edited to the scene · D 0.00 · 4.7 s → handed to the engine',
-    'LLM chose gaze_track', 'aimed gaze_track → joined snatch_side_left',
+    'LA chose snatch_side_left · with an insight', 'decided · conf 1.00', 'edited to the scene · D 0.00 · 4.7 s → handed to the engine',
+    'LA chose gaze_track', 'aimed gaze_track → joined snatch_side_left',
   ], 'no step for the lane\'s reports, the intervening one included, nor for the joined gaze\'s empty decision');
   assert.equal(s.jev.decision.motion, 'snatch_side_left', 'the card keeps the hands\' decision');
   assert.equal(run.joined_bind, 'gaze → obj:item_07');
@@ -1444,7 +1444,7 @@ test('C-1 rows: a gaze track that joined the hands\' run keeps the run and its p
   assert.ok(texts.includes('snatch_side_left: armed (left)'));
   assert.ok(texts.includes('scene changed · obj:item_07 out of sight · paused for a decision'));
   assert.ok(!texts.some((t) => /^watch \d/.test(t)), 'the lane\'s reports are no feed lines');
-  assert.equal(engineStatus(s), 'Paused: object lost · the LLM decides');
+  assert.equal(engineStatus(s), 'Paused: object lost · the LA decides');
   assert.equal(run.pause.text, 'obj:item_07 out of sight');
   const line = watchLine(s);
   assert.equal(line.text, 'the target has not been perceived for lost_s: the hands hold their ready pose until jev_modify (resume) or jev_stop');

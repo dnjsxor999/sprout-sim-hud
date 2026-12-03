@@ -33,7 +33,7 @@ const SCORE_SEEK_LEAD_S = 1.0;      // a click on a trial of the Score block rep
 const THEME_KEY = 'sprout-hud-theme';
 const SKIM_KEY = 'sprout-hud-skim';     // the skim toggle as the visitor left it ('off'; on at first)
 // what the fast-forward badge says the replay is skimming through
-const SKIM_WHAT = { llm: 'LLM thinking', dm: 'DM building the menu' };
+const SKIM_WHAT = { llm: 'LA thinking', dm: 'DM building the menu' };
 const SCORE_KEY = 'sprout-hud-score';   // the Score block open or closed, as the visitor left it
 const DROP_SETTLE_MS = 300;
 const HINT_MS = 2600;               // how long a hint raised by the viewport stays

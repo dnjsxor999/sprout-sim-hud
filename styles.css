@@ -400,7 +400,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 }
 .vp-hint.flash { color: var(--text); border-color: color-mix(in srgb, var(--engine) 50%, transparent); }
 /* the fast-forward badge (app.js showSkim): over the world while the replay skims a long wait, its arrows running in the
-   colour of whom the pipeline waits for (the LLM thinking, DM building the menu); it fades in and out with the pace */
+   colour of whom the pipeline waits for (the LA thinking, DM building the menu); it fades in and out with the pace */
 .ff {
   position: absolute;
   top: 10px;
@@ -543,7 +543,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .lbl { font-size: 10px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
 .row-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 
-/* LLM */
+/* LA */
 .llm-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: start; }
 .block.bare .llm-body { display: none; }
 .cam {
@@ -608,7 +608,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
   overflow: hidden;
 }
 
-/* chips (the menu, the LLM's pick) */
+/* chips (the menu, the LA's pick) */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -630,7 +630,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .menu-lbl { align-self: center; margin-right: 2px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip.fit { border-color: color-mix(in srgb, var(--jev) 58%, transparent); color: var(--jev-ink); }
-/* undecided: the decider could not choose a grasp confidently; the LLM may still pick it with an insight */
+/* undecided: the decider could not choose a grasp confidently; the LA may still pick it with an insight */
 .chip.undecided { border-style: dashed; border-color: color-mix(in srgb, var(--engine) 62%, transparent); color: var(--engine-ink); }
 .chip.nofit { opacity: .42; }
 .chip.pending { border-style: dashed; color: var(--faint); }
