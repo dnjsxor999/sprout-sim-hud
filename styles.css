@@ -173,7 +173,7 @@ button, input, select { font: inherit; color: inherit; }
 .mark i:nth-child(2) { background: var(--jev); }
 .mark i:nth-child(3) { background: var(--engine); }
 
-/* the project's title, with the letters of its name in bold; it gives way (an ellipsis) before the controls do */
+/* the project's name (its full title is the page's and the link's title); it gives way (an ellipsis) before the controls do */
 .wordmark {
   font-weight: 500; font-size: 14px; letter-spacing: -.01em; white-space: nowrap;
   min-width: 0; overflow: hidden; text-overflow: ellipsis;
