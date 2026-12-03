@@ -173,7 +173,12 @@ button, input, select { font: inherit; color: inherit; }
 .mark i:nth-child(2) { background: var(--jev); }
 .mark i:nth-child(3) { background: var(--engine); }
 
-.wordmark { font-weight: 600; font-size: 14px; letter-spacing: -.01em; white-space: nowrap; }
+/* the project's title, with the letters of its name in bold; it gives way (an ellipsis) before the controls do */
+.wordmark {
+  font-weight: 500; font-size: 14px; letter-spacing: -.01em; white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+}
+.wordmark b { font-weight: 800; }
 
 .ep { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
